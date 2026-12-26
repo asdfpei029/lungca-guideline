@@ -290,7 +290,7 @@ a:hover{text-decoration:underline;}
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
     const sw=`
-const CACHE='lung-v3.1-2';
+const CACHE='lung-v3.1-3';
 const ASSETS=[location.href];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));});
@@ -359,31 +359,31 @@ const T_DATA=[
    note:"💡 完整切除後 5 年 CSS 接近 100%；影像多呈部分實性結節（part-solid GGO）"},
   {v:"T1a",size:"≤1 cm",
    criteria:"腫瘤最大徑 ≤1 cm",
-   detail:"局限於肺實質內，或侵犯臟層胸膜；支氣管鏡下未侵犯葉支氣管近端（即未達主支氣管）",
+   detail:"腫瘤被肺或臟層胸膜包覆（未侵犯臟層胸膜），或位於葉支氣管或更遠端，未達主支氣管\n另：侵犯只限於支氣管壁的表淺擴散型腫瘤（少見），不論大小、即使延伸到主支氣管，也歸 T1a",
    note:""},
   {v:"T1b",size:">1–2 cm",
    criteria:"腫瘤最大徑 >1 cm 且 ≤2 cm",
-   detail:"局限於肺實質內；侵犯條件同 T1a",
+   detail:"範圍條件同 T1a：被肺或臟層胸膜包覆，或位於葉支氣管或更遠端",
    note:""},
   {v:"T1c",size:">2–3 cm",
    criteria:"腫瘤最大徑 >2 cm 且 ≤3 cm",
-   detail:"局限於肺實質內；侵犯條件同 T1a",
+   detail:"範圍條件同 T1a：被肺或臟層胸膜包覆，或位於葉支氣管或更遠端",
    note:""},
   {v:"T2a",size:">3–4 cm",
-   criteria:"腫瘤最大徑 >3 cm 且 ≤4 cm，或具下列任一特徵（不論大小）",
-   detail:"① 侵犯主支氣管（未達隆突）\n② 侵犯臟層胸膜（PL1/PL2）\n③ 伴有延伸至肺門的肺不張或阻塞性肺炎（未達全肺）",
+   criteria:"腫瘤最大徑 >3 cm 且 ≤4 cm，或 ≤4 cm 且具下列任一特徵",
+   detail:"① 侵犯主支氣管（未達隆突）\n② 侵犯臟層胸膜（PL1/PL2）\n③ 侵犯鄰近肺葉\n④ 伴有延伸至肺門的肺不張或阻塞性肺炎（部分或整側肺）",
    note:""},
   {v:"T2b",size:">4–5 cm",
    criteria:"腫瘤最大徑 >4 cm 且 ≤5 cm",
-   detail:"侵犯條件同 T2a",
+   detail:"有無 T2a 所列特徵都歸 T2b",
    note:""},
   {v:"T3",size:">5–7 cm",
-   criteria:"腫瘤最大徑 >5 cm 且 ≤7 cm，或具下列任一特徵（不論大小）",
-   detail:"① 侵犯壁層胸膜（PL3）\n② 侵犯胸壁（含 superior sulcus tumor）\n③ 侵犯膈神經\n④ 侵犯壁層心包膜\n⑤ 同一肺葉內的衛星結節（satellite nodule）",
+   criteria:"腫瘤最大徑 >5 cm 且 ≤7 cm，或 ≤7 cm 且具下列任一特徵",
+   detail:"① 侵犯壁層胸膜（PL3）\n② 侵犯胸壁（含 superior sulcus tumor）\n③ 侵犯膈神經\n④ 侵犯心包膜\n⑤ 侵犯奇靜脈\n⑥ 侵犯胸神經根（T1、T2）或星狀神經節\n⑦ 同一肺葉內的衛星結節（satellite nodule）",
    note:""},
   {v:"T4",size:">7 cm",
    criteria:"腫瘤最大徑 >7 cm，或具下列任一特徵（不論大小）",
-   detail:"① 侵犯縱隔\n② 侵犯橫膈\n③ 侵犯心臟或大血管（主動脈、上/下腔靜脈、肺動靜脈）\n④ 侵犯氣管或隆突\n⑤ 侵犯食道\n⑥ 侵犯椎體（含椎管）\n⑦ 侵犯縱隔胸膜（visceral/parietal）\n⑧ 同側不同肺葉的衛星結節",
+   detail:"① 侵犯縱隔（T3 所列構造除外）、胸腺\n② 侵犯橫膈\n③ 侵犯心臟或大血管（主動脈、上/下腔靜脈、心包膜內肺動靜脈、主動脈弓上分支、頭臂靜脈、鎖骨下血管）\n④ 侵犯氣管或隆突\n⑤ 侵犯食道\n⑥ 侵犯椎體、椎板或椎管\n⑦ 侵犯喉返神經、迷走神經、頸神經根或臂神經叢\n⑧ 同側不同肺葉的腫瘤結節",
    note:""},
 ];
 
