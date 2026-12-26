@@ -290,7 +290,7 @@ a:hover{text-decoration:underline;}
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
     const sw=`
-const CACHE='lung-v3.1';
+const CACHE='lung-v3.1-2';
 const ASSETS=[location.href];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));});
@@ -432,7 +432,7 @@ const M_DATA=[
    note:""},
 ];
 
-const STAGE_RULES={"T1a-N0":"IA1","T1b-N0":"IA2","T1c-N0":"IA3","T2a-N0":"IB","T2b-N0":"IIA","T3-N0":"IIB","T1a-N1":"IIB","T1b-N1":"IIB","T1c-N1":"IIB","T2a-N1":"IIB","T2b-N1":"IIB","T3-N1":"IIIA","T4-N0":"IIIA","T4-N1":"IIIA","T1a-N2":"IIIA","T1b-N2":"IIIA","T1c-N2":"IIIA","T2a-N2":"IIIA","T2b-N2":"IIIA","T3-N2":"IIIB","T4-N2":"IIIB","T1a-N3":"IIIB","T1b-N3":"IIIB","T1c-N3":"IIIB","T2a-N3":"IIIB","T2b-N3":"IIIB","T3-N3":"IIIC","T4-N3":"IIIC"};
+const STAGE_RULES={"T1mi-N0":"IA1","T1mi-N1":"IIA","T1mi-N2a":"IIB","T1mi-N2b":"IIIA","T1mi-N3":"IIIB","T1a-N0":"IA1","T1a-N1":"IIA","T1a-N2a":"IIB","T1a-N2b":"IIIA","T1a-N3":"IIIB","T1b-N0":"IA2","T1b-N1":"IIA","T1b-N2a":"IIB","T1b-N2b":"IIIA","T1b-N3":"IIIB","T1c-N0":"IA3","T1c-N1":"IIA","T1c-N2a":"IIB","T1c-N2b":"IIIA","T1c-N3":"IIIB","T2a-N0":"IB","T2a-N1":"IIB","T2a-N2a":"IIIA","T2a-N2b":"IIIB","T2a-N3":"IIIB","T2b-N0":"IIA","T2b-N1":"IIB","T2b-N2a":"IIIA","T2b-N2b":"IIIB","T2b-N3":"IIIB","T3-N0":"IIB","T3-N1":"IIIA","T3-N2a":"IIIA","T3-N2b":"IIIB","T3-N3":"IIIC","T4-N0":"IIIA","T4-N1":"IIIA","T4-N2a":"IIIB","T4-N2b":"IIIB","T4-N3":"IIIC"};
 
 function calcNS(T,N,M){
   if(!T||!N||!M)return null;
@@ -440,7 +440,8 @@ function calcNS(T,N,M){
   const Mg=M_DATA.find(o=>o.v===M)?.g||M;
   if(Mg==="M1c")return"IVB";
   if(Mg==="M1b"||Mg==="M1a")return"IVA";
-  return STAGE_RULES[`${T}-${Ng}`]||null;
+  const Nk=Ng==="N2"?(N==="N2b"?"N2b":"N2a"):Ng; // 第 9 版：N2a／N2b 分期不同
+  return STAGE_RULES[`${T}-${Nk}`]||null;
 }
 function calcSCLC(T,N,M){
   if(!T||!N||!M)return null;
@@ -469,7 +470,7 @@ const TX={
   ],
   notes:["Stage IA：術後通常不需輔助化療","術前應完成 EGFR / ALK / PD-L1 完整檢測（輔助治療需要）"]},
 
-"nsclc-II":{title:"NSCLC Stage II",sub:"T3N0 / T1-2N1 M0 — 手術＋輔助治療",bm:["EGFR"],src:VI.nsclc,
+"nsclc-II":{title:"NSCLC Stage II",sub:"T2bN0 / T3N0 / T1-2N1 / T1N2a M0 — 手術＋輔助治療",bm:["EGFR"],src:VI.nsclc,
   pref:[
     {d:"肺葉切除術 ＋ 系統性縱隔淋巴結廓清",cat:"Cat.1"},
     {d:"Nivolumab ＋ 化療（新輔助 3 週期）→ 手術 → Nivolumab × 1 年（輔助）",trial:"CheckMate 816",cat:"Cat.1",n:"Stage IIA–IIIA"},
@@ -481,7 +482,7 @@ const TX={
   ],
   notes:["術前影像：PET/CT ＋ 腦部 MRI（標準分期）","R1 切除後：考慮術後放療（PORT）","術中 N2 發現：需 MDT 重新評估可切除性"]},
 
-"nsclc-IIIA-res":{title:"NSCLC Stage IIIA — 可切除",sub:"T3-4N1 / T1-3N2 — MDT 確認可達 R0",bm:["EGFR"],src:VI.nsclc,
+"nsclc-IIIA-res":{title:"NSCLC Stage IIIA — 可切除",sub:"T3-4N1 / T4N0 / T1N2b / T2-3N2a — MDT 確認可達 R0",bm:["EGFR"],src:VI.nsclc,
   pref:[
     {d:"Nivolumab ＋ 化療（新輔助 3 週期）→ 手術 → Nivolumab × 1 年",trial:"CheckMate 816",cat:"Cat.1"},
     {d:"同步 cCRT → 手術（N2 降期後評估）",n:"需 MDT 評估手術時機"},
@@ -874,10 +875,10 @@ function TNMTable(){
     {g:"Tis",t:"Tis (AIS/SCIS)",n:"N0",m:"M0",note:"原位癌，不含於一般 Stage 分組；完整切除後存活率接近 100%",special:true},
     {g:"T1mi",t:"T1mi (MIA)",n:"N0",m:"M0",note:"微侵犯腺癌，不含於一般 Stage 分組；完整切除後 5yr-CSS 接近 100%",special:true},
     {g:"IA1",t:"T1a",n:"N0",m:"M0"},{g:"IA2",t:"T1b",n:"N0",m:"M0"},{g:"IA3",t:"T1c",n:"N0",m:"M0"},
-    {g:"IB", t:"T2a",n:"N0",m:"M0"},{g:"IIA",t:"T2b",n:"N0",m:"M0"},
-    {g:"IIB",t:"T3/T1-2",n:"N0/N1",m:"M0",note:"T3N0 或 T1-2N1"},
-    {g:"IIIA",t:"T3-4/T1-3",n:"N1/N2",m:"M0",note:"T3-4N1 或 T1-3N2"},
-    {g:"IIIB",t:"T3-4/T1-4",n:"N2/N3",m:"M0",note:"T3-4N2 或 T1-4N3"},
+    {g:"IB", t:"T2a",n:"N0",m:"M0"},{g:"IIA",t:"T2b/T1",n:"N0/N1",m:"M0",note:"T2bN0 或 T1N1"},
+    {g:"IIB",t:"T3/T2/T1",n:"N0/N1/N2a",m:"M0",note:"T3N0、T2N1 或 T1N2a"},
+    {g:"IIIA",t:"T1-4",n:"N0-N2",m:"M0",note:"T4N0、T3-4N1、T2-3N2a 或 T1N2b"},
+    {g:"IIIB",t:"T1-4",n:"N2/N3",m:"M0",note:"T2-3N2b、T4N2 或 T1-2N3"},
     {g:"IIIC",t:"T3-4",n:"N3",m:"M0",note:"T3-4N3"},
     {g:"IVA",t:"Any T",n:"Any N",m:"M1a/M1b",note:""},
     {g:"IVB",t:"Any T",n:"Any N",m:"M1c",note:""},
@@ -1069,7 +1070,7 @@ function TreatMod({preset,nav,onClear,m}){
 
     {w.ph==="nsclcStage"&&<>
       <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:10,flexWrap:"wrap"}}><Pill ch="NSCLC" color="sky"/><span style={{fontSize:16,fontWeight:600}}>選擇分期</span></div>
-      {[{v:"I",t:"Stage I",d:"T1-2 N0 M0 — 早期"},{v:"II",t:"Stage II",d:"T3N0 / T1-2N1 — 早期"},{v:"IIIA",t:"Stage IIIA",d:"T3-4N1 / T1-3N2 — 局部晚期"},{v:"IIIB-C",t:"Stage IIIB/C",d:"T3-4N3 — 局部晚期（通常不可切除）"},{v:"IV",t:"Stage IV",d:"M1 — 轉移性"}].map(s=><SelBtn key={s.v} title={s.t} desc={s.d} active={w.ns===s.v} ac="sky" onClick={()=>{if(["I","II","IIIB-C"].includes(s.v))go({ph:"result",ns:s.v});else go({ph:s.v==="IIIA"?"resectable":"ecog",ns:s.v});}}/>)}
+      {[{v:"I",t:"Stage I",d:"T1-2 N0 M0 — 早期"},{v:"II",t:"Stage II",d:"T2bN0 / T3N0 / T1-2N1 / T1N2a — 早期"},{v:"IIIA",t:"Stage IIIA",d:"T3-4N1 / T4N0 / T1N2b / T2-3N2a — 局部晚期"},{v:"IIIB-C",t:"Stage IIIB/C",d:"T2-3N2b / T4N2 / 任何 T 的 N3 — 局部晚期（通常不可切除）"},{v:"IV",t:"Stage IV",d:"M1 — 轉移性"}].map(s=><SelBtn key={s.v} title={s.t} desc={s.d} active={w.ns===s.v} ac="sky" onClick={()=>{if(["I","II","IIIB-C"].includes(s.v))go({ph:"result",ns:s.v});else go({ph:s.v==="IIIA"?"resectable":"ecog",ns:s.v});}}/>)}
     </>}
     {w.ph==="sclcStage"&&<>
       <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:10,flexWrap:"wrap"}}><Pill ch="SCLC" color="amber"/><span style={{fontSize:16,fontWeight:600}}>選擇分期</span></div>
