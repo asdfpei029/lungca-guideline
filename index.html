@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
 <meta name="apple-mobile-web-app-title" content="肺癌指引"/>
-<meta name="description" content="NCCN 2026 肺癌診治指引 — TNM分期、治療決策、生物標記"/>
-<title>肺癌診治指引 v3.1</title>
+<meta name="description" content="NCCN V2.2027 肺癌診治指引 — TNM分期、治療決策、生物標記"/>
+<title>肺癌診治指引 v4.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet"/>
@@ -192,7 +192,13 @@ a:hover{text-decoration:underline;}
 .badge-nccn{background:#dbeafe;color:#1e40af;}
 .badge-cat1{background:#d1fae5;color:#065f46;}
 .badge-cat2{background:#fef3c7;color:#713f12;}
+.badge-cat2b{background:#ffedd5;color:#9a3412;}
 .badge-trial{background:#ede9fe;color:#4c1d95;}
+.tag-new,.tag-fix{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;margin-left:6px;vertical-align:2px;white-space:nowrap;}
+.tag-new{background:#2563eb;color:#fff;}
+.tag-fix{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;}
+.pg-ref{font-family:var(--mono);font-size:12px;color:var(--text2);margin-top:6px;word-break:break-word;}
+.foot-note{font-size:13px;color:var(--text2);margin-top:12px;padding-top:10px;border-top:1px dashed var(--border2);line-height:1.6;}
 
 /* ═══ SECTION HEAD ═══ */
 .sec-head{display:flex;align-items:center;gap:9px;margin:16px 0 10px;}
@@ -285,23 +291,6 @@ a:hover{text-decoration:underline;}
 <!-- React mounts here -->
 <div id="root"></div>
 
-<script>
-/* ── PWA Service Worker ── */
-if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>{
-    const sw=`
-const CACHE='lung-v3.1-3';
-const ASSETS=[location.href];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting();});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));});
-self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const rc=res.clone();caches.open(CACHE).then(c=>c.put(e.request,rc));return res;})));});
-`;
-    const blob=new Blob([sw],{type:'application/javascript'});
-    navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{});
-  });
-}
-</script>
-
 <script type="text/babel">
 const {useState,useEffect}=React;
 
@@ -310,12 +299,14 @@ function useW(){const [w,setW]=useState(window.innerWidth);useEffect(()=>{const 
 
 /* ── VERSION ── */
 const VI={
-  nsclc:"NCCN NSCLC v3.2026",nsclcDate:"2026/03/13",
-  sclc:"NCCN SCLC v2.2026", sclcDate:"2025/09/16",
-  tnm:"IASLC 9th / AJCC v9",
-  app:"v3.1",appDate:"2026/03/24",
+  nsclc:"NCCN NSCLC V2.2027",nsclcDate:"2026/12/04",
+  sclc:"NCCN SCLC V2.2027", sclcDate:"2026/12/18",
+  tnm:"AJCC 第 9 版",
+  tnm8:"AJCC 第 8 版（NCCN SCLC ST-1、ST-2 所附）",
+  app:"v4.0",appDate:"2027/01/02",
   nsclcUrl:"https://www.nccn.org/login?ReturnURL=https://www.nccn.org/professionals/physician_gls/pdf/nscl.pdf",
   sclcUrl:"https://www.nccn.org/login?ReturnURL=https://www.nccn.org/professionals/physician_gls/pdf/sclc.pdf",
+  drugUrl:"https://asdfpei029.github.io/lung-ca-drug-ref/",
 };
 
 /* ── COLORS ── */
@@ -337,7 +328,7 @@ const COL={
   lime:{bg:"#ecfccb",border:"#84cc16",text:"#365314",pill:"#65a30d",pillT:"#fff"},
   yellow:{bg:"#fef9c3",border:"#eab308",text:"#713f12",pill:"#ca8a04",pillT:"#fff"},
 };
-const stageCols={IA1:"emerald",IA2:"emerald",IA3:"emerald",IB:"green",IIA:"lime",IIB:"yellow",IIIA:"amber",IIIB:"orange",IIIC:"red",IVA:"red",IVB:"red"};
+const stageCols={"0":"emerald",IA1:"emerald",IA2:"emerald",IA3:"emerald",IB:"green",IIA:"lime",IIB:"yellow",IIIA:"amber",IIIB:"orange",IIIC:"red",IVA:"red",IVB:"red"};
 
 /* ════════════════════════════════════════
    §1  STAGING DATA — 詳細 TNM 定義
@@ -351,12 +342,12 @@ const TNM_TYPES=[
 const T_DATA=[
   {v:"Tis",size:"原位癌",
    criteria:"腺癌原位癌（AIS）或鱗狀細胞原位癌（SCIS）",
-   detail:"AIS：≤3 cm，純粹貼壁生長（pure lepidic），無侵犯；影像常呈純磨玻璃結節（pure GGO）\nSCIS：中央型原位鱗癌",
-   note:"💡 AIS 完整切除後 5 年存活率接近 100%；通常不含在一般 Stage 分組中"},
+   detail:"AIS：≤3 cm，純粹貼壁生長（pure lepidic），無侵犯；影像常呈純磨玻璃結節（pure GGO）\nSCIS：鱗狀細胞原位癌",
+   note:"Tis N0 M0 為 Stage 0；AIS 完整切除後 5 年存活率接近 100%"},
   {v:"T1mi",size:"≤3 cm，侵犯 ≤5 mm",
    criteria:"微侵犯腺癌（Minimally Invasive Adenocarcinoma, MIA）",
    detail:"腫瘤 ≤3 cm，以貼壁生長（lepidic）為主，侵犯最深處 ≤5 mm（單一灶）\n不可有血管、淋巴管、胸膜或肺泡腔侵犯",
-   note:"💡 完整切除後 5 年 CSS 接近 100%；影像多呈部分實性結節（part-solid GGO）"},
+   note:"T1mi N0 M0 為 Stage IA1；完整切除後 5 年 CSS 接近 100%；影像多呈部分實性結節（part-solid GGO）"},
   {v:"T1a",size:"≤1 cm",
    criteria:"腫瘤最大徑 ≤1 cm",
    detail:"腫瘤被肺或臟層胸膜包覆（未侵犯臟層胸膜），或位於葉支氣管或更遠端，未達主支氣管\n另：侵犯只限於支氣管壁的表淺擴散型腫瘤（少見），不論大小、即使延伸到主支氣管，也歸 T1a",
@@ -393,309 +384,587 @@ const N_DATA=[
   {v:"N1",g:"N1",
    criteria:"同側支氣管周圍和/或同側肺門淋巴結，及肺內淋巴結轉移，包括直接侵犯",
    detail:"包含：第 10（肺門）、11（葉間）、12（葉）、13（段）、14（次段）站"},
-  {v:"N2a1",g:"N2",
-   criteria:"單站 N2，且無 N1 受侵（Skip N2 metastasis）",
-   detail:"IASLC 9th 新亞分類。跳過 N1 直接轉移至縱隔淋巴結（第 2–9 站），預後優於 N2a2",
-   note:"⚠️ 預後較 N2a2 佳，部分可考慮手術"},
-  {v:"N2a2",g:"N2",
-   criteria:"單站 N2 + N1 同時受侵",
-   detail:"第 2–9 站縱隔淋巴結之單站轉移，且同時有 N1 淋巴結受侵",
-   note:""},
+  {v:"N2a",g:"N2",
+   criteria:"單站 N2：單一同側縱隔淋巴結站，或隆突下淋巴結",
+   detail:"不論有沒有同時 N1 受侵，都歸 N2a",
+   note:"手術與圍手術期治療的主要評估對象"},
   {v:"N2b",g:"N2",
-   criteria:"多站 N2 縱隔淋巴結轉移",
-   detail:"包含兩站以上同側縱隔/隆突下淋巴結（第 2–9 站）受侵",
-   note:"⚠️ 通常不可切除，需 MDT 評估"},
+   criteria:"多站 N2：兩站以上同側縱隔淋巴結，含或不含隆突下",
+   detail:"T1N2b 為 IIIA，T2–3N2b 為 IIIB",
+   note:"⚠️ 多數走同步化放療；T1–3N2b 仍可由 MDT 評估圍手術期治療與手術"},
   {v:"N3",g:"N3",
    criteria:"對側縱隔、對側肺門、同側或對側斜角肌、鎖骨上淋巴結轉移",
    detail:"對側：縱隔（第 2–9 站）、肺門（第 10 站）\n同側或對側：斜角肌（第 1 站）、鎖骨上（第 1 站）",
-   note:"⚠️ 不可切除"},
+   note:"⚠️ 不可切除；需病理確認"},
 ];
 
 const M_DATA=[
   {v:"M0",g:"M0",
    criteria:"無遠處轉移"},
   {v:"M1a",g:"M1a",
-   criteria:"胸腔內擴散（不含肺內轉移）",
-   detail:"① 對側肺葉之轉移結節\n② 胸膜或心包膜結節\n③ 惡性胸腔積液\n④ 惡性心包積液",
-   note:"注意：惡性積液即使細胞學陽性也歸 M1a，但找不到其他 M1 依據者"},
+   criteria:"胸腔內轉移",
+   detail:"① 對側肺葉的腫瘤結節\n② 胸膜或心包膜結節\n③ 惡性胸腔積液\n④ 惡性心包積液",
+   note:"積液多次細胞學陰性、非血性也非滲出液，且臨床判斷與腫瘤無關時，不列入分期"},
   {v:"M1b",g:"M1b",
-   criteria:"單一器官之單一遠處轉移（Oligometastatic）",
+   criteria:"單一胸腔外轉移（含單一遠處淋巴結）",
    detail:"單一胸腔外器官的單一轉移灶\n例：單一腦轉移、單一肝轉移、單一腎上腺轉移",
-   note:"💡 積極局部治療（SRS/SBRT）可改善預後"},
+   note:"PS 0–2 者評估轉移處與胸部的根治性局部治療"},
   {v:"M1c1",g:"M1c",
-   criteria:"單一器官之多處遠處轉移",
-   detail:"同一胸腔外器官有多個轉移灶\n例：多個腦轉移但無其他遠端轉移",
-   note:""},
+   criteria:"單一器官系統的多處胸腔外轉移",
+   detail:"同一胸腔外器官有多個轉移灶\n例：只有多處骨轉移（全身骨骼算一個器官系統）",
+   note:"病灶數目、體積有限者，仍可評估寡轉移治療"},
   {v:"M1c2",g:"M1c",
-   criteria:"多個器官之多處遠處轉移",
+   criteria:"多個器官系統的胸腔外轉移",
    detail:"兩個以上胸腔外器官均有轉移灶",
    note:""},
 ];
 
-const STAGE_RULES={"T1mi-N0":"IA1","T1mi-N1":"IIA","T1mi-N2a":"IIB","T1mi-N2b":"IIIA","T1mi-N3":"IIIB","T1a-N0":"IA1","T1a-N1":"IIA","T1a-N2a":"IIB","T1a-N2b":"IIIA","T1a-N3":"IIIB","T1b-N0":"IA2","T1b-N1":"IIA","T1b-N2a":"IIB","T1b-N2b":"IIIA","T1b-N3":"IIIB","T1c-N0":"IA3","T1c-N1":"IIA","T1c-N2a":"IIB","T1c-N2b":"IIIA","T1c-N3":"IIIB","T2a-N0":"IB","T2a-N1":"IIB","T2a-N2a":"IIIA","T2a-N2b":"IIIB","T2a-N3":"IIIB","T2b-N0":"IIA","T2b-N1":"IIB","T2b-N2a":"IIIA","T2b-N2b":"IIIB","T2b-N3":"IIIB","T3-N0":"IIB","T3-N1":"IIIA","T3-N2a":"IIIA","T3-N2b":"IIIB","T3-N3":"IIIC","T4-N0":"IIIA","T4-N1":"IIIA","T4-N2a":"IIIB","T4-N2b":"IIIB","T4-N3":"IIIC"};
+const STAGE_RULES={"Tis-N0":"0","T1mi-N0":"IA1","T1mi-N1":"IIA","T1mi-N2a":"IIB","T1mi-N2b":"IIIA","T1mi-N3":"IIIB","T1a-N0":"IA1","T1a-N1":"IIA","T1a-N2a":"IIB","T1a-N2b":"IIIA","T1a-N3":"IIIB","T1b-N0":"IA2","T1b-N1":"IIA","T1b-N2a":"IIB","T1b-N2b":"IIIA","T1b-N3":"IIIB","T1c-N0":"IA3","T1c-N1":"IIA","T1c-N2a":"IIB","T1c-N2b":"IIIA","T1c-N3":"IIIB","T2a-N0":"IB","T2a-N1":"IIB","T2a-N2a":"IIIA","T2a-N2b":"IIIB","T2a-N3":"IIIB","T2b-N0":"IIA","T2b-N1":"IIB","T2b-N2a":"IIIA","T2b-N2b":"IIIB","T2b-N3":"IIIB","T3-N0":"IIB","T3-N1":"IIIA","T3-N2a":"IIIA","T3-N2b":"IIIB","T3-N3":"IIIC","T4-N0":"IIIA","T4-N1":"IIIA","T4-N2a":"IIIB","T4-N2b":"IIIB","T4-N3":"IIIC"};
 
 function calcNS(T,N,M){
   if(!T||!N||!M)return null;
-  const Ng=N_DATA.find(o=>o.v===N)?.g||N;
+  if(T==="Tis")return N==="N0"&&M==="M0"?"0":null;
   const Mg=M_DATA.find(o=>o.v===M)?.g||M;
   if(Mg==="M1c")return"IVB";
   if(Mg==="M1b"||Mg==="M1a")return"IVA";
-  const Nk=Ng==="N2"?(N==="N2b"?"N2b":"N2a"):Ng; // 第 9 版：N2a／N2b 分期不同
-  return STAGE_RULES[`${T}-${Nk}`]||null;
+  return STAGE_RULES[`${T}-${N}`]||null;
+}
+/* NCCN SCLC V2.2027 仍附第 8 版分期表：N2 不分 a／b，T1N1 為 IIB */
+function calcNS8(T,N,M){
+  if(!T||!N||!M)return null;
+  if(T==="Tis"||M!=="M0")return calcNS(T,N,M);
+  const t=T.startsWith("T1")?1:T.startsWith("T2")?2:T==="T3"?3:4;
+  const n=N==="N0"?0:N==="N1"?1:N==="N3"?3:2;
+  if(n===0)return STAGE_RULES[`${T}-N0`];
+  if(n===1)return t<=2?"IIB":"IIIA";
+  if(n===2)return t<=2?"IIIA":"IIIB";
+  return t<=2?"IIIB":"IIIC";
 }
 function calcSCLC(T,N,M){
-  if(!T||!N||!M)return null;
+  if(!T||!N||!M||T==="Tis")return null;
   const Mg=M_DATA.find(o=>o.v===M)?.g||M;
-  if(Mg!=="M0")return{type:"es",label:"廣泛期 (ES-SCLC)",c:"red",desc:"任何 M1，以全身系統治療為主",txKey:"sclc-es"};
-  const early=["T1a","T1b","T1c","T2a","T2b"].includes(T);
-  if(early&&N==="N0")return{type:"ls1",label:"局限期 Stage I–IIA",c:"emerald",desc:"T1-2 N0 M0，評估手術可行性",txKey:"sclc-ls1"};
-  return{type:"ls2",label:"局限期 Stage IIB–IIIC",c:"blue",desc:"N+ 或 T3-4，同步 cCRT 為主",txKey:"sclc-ls2"};
+  if(Mg!=="M0")return{type:"es",label:"廣泛期 (ES-SCLC)",c:"red",desc:"任何 M1：化療＋免疫，之後維持",txKey:"sclc-es"};
+  if(/^T[12]/.test(T)&&N==="N0")return{type:"ls1",label:"局限期 Stage I–IIA",c:"emerald",desc:"T1–2 N0 M0：縱隔淋巴結病理陰性者評估手術",txKey:"sclc-ls1"};
+  return{type:"ls2",label:"局限期 Stage IIB–IIIC",c:"blue",desc:"N＋ 或 T3–4：同步化放療",txKey:"sclc-ls2",
+    es:true};
 }
 
 /* ════════════════════════════════════════
-   §2  TREATMENT DATA
+   §2  TREATMENT DATA（NCCN NSCLC V2.2027／SCLC V2.2027，以自己的話整理）
+   R(藥物或處置, 等級, 試驗, 說明, 標籤)；標籤 new＝2027 更新、fix＝勘誤
+   secs：[標題, 顏色, 圖示, 列]
 ════════════════════════════════════════ */
+const R=(d,cat,trial,n,tag)=>({d,cat,trial,n,tag});
+const TW_NOTE="† 台灣查無藥品許可證（食藥署開放資料，2026-12-24）";
+
+/* 無 driver 一線共用列 */
+const IO_Q="腺癌／非鱗";
+const PEM_PEMBRO=R("Pembrolizumab ＋ Cis/Carbo ＋ Pemetrexed（非鱗）","Cat.1","KEYNOTE-189","之後 pembrolizumab ＋ pemetrexed 維持");
+const SQ_PEMBRO=R("Pembrolizumab ＋ Carboplatin ＋ Paclitaxel 或 nab-Paclitaxel（鱗）","Cat.1","KEYNOTE-407","之後 pembrolizumab 維持");
+const CEMI_COMBO=R("Cemiplimab ＋ 含鉑化療","Cat.1","EMPOWER-Lung 3","首選組合：非鱗配 pemetrexed、鱗癌配 paclitaxel；非鱗配 paclitaxel 屬其他推薦","fix");
+const ABCP=R("Atezolizumab ＋ Bevacizumab ＋ Carboplatin ＋ Paclitaxel（非鱗）","Cat.1","IMpower150","近期咳血者不用 bevacizumab");
+const ANC=R("Atezolizumab ＋ Carboplatin ＋ nab-Paclitaxel（非鱗）","Cat.2A","IMpower130");
+const NICHEMO=R("Nivolumab ＋ Ipilimumab ＋ 含鉑化療 2 週期","Cat.1","CheckMate 9LA");
+const NODRV_NOTES=[
+  "以上適用 PS 0–2，且沒有 EGFR ex19del／L858R、ALK、RET、ROS1，也沒有免疫治療禁忌",
+  "一線用免疫治療者，維持到滿 2 年；二線才用者，用到進展",
+  "Carboplatin 可取代 cisplatin：腎功能不良、聽力或神經毒性、共病多者",
+  "有免疫治療禁忌：含鉑雙藥化療；非鱗且無近期咳血者可加 bevacizumab",
+];
+const LATER_ND=["進展後（PS 0–2）","orange","🔁",[
+  R("沒用過免疫治療：Nivolumab、Pembrolizumab（PD-L1 ≥1%）或 Atezolizumab","Cat.1","","免疫治療中進展者不建議再換另一種 PD-1／PD-L1 抑制劑，除非只是寡進展並做局部治療"),
+  R("Docetaxel ± Ramucirumab、Pemetrexed（非鱗）、Gemcitabine、nab-Paclitaxel","Cat.2A","","前面沒用過的才選；再次進展時為 Cat.2B"),
+  R("HER2 IHC 3+：Trastuzumab deruxtecan（T-DXd）","Cat.2A","DESTINY-Lung01"),
+  R("c-Met IHC 3+ 占 ≥50% 且 EGFR 野生型（非鱗）：Telisotuzumab vedotin†","Cat.2A","LUMINOSITY","","new"),
+]];
+
 const TX={
-"nsclc-I":{title:"NSCLC Stage I",sub:"T1-2 N0 M0 — 早期，可手術評估",bm:["EGFR"],src:VI.nsclc,
-  pref:[
-    {d:"肺葉切除術（Lobectomy）＋ 系統性縱隔淋巴結廓清",cat:"Cat.1",n:"標準外科術式"},
-    {d:"解剖性肺段切除（Segmentectomy）",cat:"Cat.1",n:"IA1–IA2 且腫瘤 ≤2 cm，非劣效於肺葉切除"},
-    {d:"SBRT / SABR 60–54 Gy / 3–5 分次",cat:"Cat.1",n:"不可手術者，局部控制率 >90%"},
+"nsclc-I":{title:"NSCLC Stage I",sub:"T1–T2a N0 M0 — 早期，先評估手術",bm:["EGFR","ALK","RET","PDL1"],src:VI.nsclc,pg:"NSCL-2、4、B、C、E",
+  secs:[
+   ["局部治療","emerald","⭐",[
+    R("解剖性肺切除（肺葉或肺段）＋ 淋巴結廓清或取樣（首選）","Cat.2A","","至少 1 個 N1 站、3 個 N2 站；優先考慮微創手術"),
+    R("亞肺葉切除：周邊型 ≤2 cm（T1a–b）N0","Cat.2A","","肺段切除優於楔形切除；切緣 ≥2 cm 或 ≥ 結節大小，仍要取 N1、N2 淋巴結"),
+    R("SABR／SBRT：不適合或不願手術","Cat.2A","","BED ≥100 Gy。周邊型 45–60 Gy/3 次或 50–60 Gy/5 次；中央型 50–55 Gy/5 次或 60–70 Gy/8–10 次，不可用 54–60 Gy/3 次","fix"),
+   ]],
+   ["Stage IB 術後（IA 切除乾淨者觀察即可）","sky","＋",[
+    R("EGFR ex19del／L858R：Osimertinib 80 mg QD × 3 年","Cat.1","ADAURA","IB 起適用；做過輔助化療，或不適合鉑類"),
+    R("RET 融合：Selpercatinib","Cat.1","LIBRETTO-432","IB–IIIA","new"),
+    R("含鉑輔助化療：IB 有高風險特徵才建議","Cat.2A","","高風險例：分化差、血管侵犯、楔形切除、臟層胸膜侵犯、淋巴結狀態不明（Nx）"),
+    R("沒有 driver、沒有高風險特徵：觀察","Cat.2A"),
+   ]],
   ],
-  adj:[
-    {d:"Osimertinib 80mg QD × 3 年",trial:"ADAURA",cat:"Cat.1",n:"EGFR ex19del/L858R，Stage IB–IIIA"},
-    {d:"Atezolizumab（PD-L1 ≥1%，無 EGFR/ALK，Stage II–IIIA）",trial:"IMpower010",cat:"Cat.1"},
-    {d:"Pembrolizumab 200mg q3w × 1 年",trial:"KEYNOTE-091",cat:"Cat.2A",n:"Stage IB–IIIA"},
-    {d:"Cisplatin-based 輔助化療（Stage IB 慎選；pT2b 可考慮）"},
-  ],
-  notes:["Stage IA：術後通常不需輔助化療","術前應完成 EGFR / ALK / PD-L1 完整檢測（輔助治療需要）"]},
+  notes:["免疫輔助（atezolizumab、pembrolizumab）與 alectinib 的條件是腫瘤 ≥4 cm 或淋巴結陽性；Stage I 只有剛好 4 cm 的 T2a 會碰到，其餘看 Stage II",
+   "IB 以上，治療前就要送 EGFR、ALK、RET 與 PD-L1（組織檢體，多基因檢測優先）",
+   "切緣：R1／R2 先考慮再切除，其次放療（IA 的 R1／R2 放療為 Cat.2B）"]},
 
-"nsclc-II":{title:"NSCLC Stage II",sub:"T2bN0 / T3N0 / T1-2N1 / T1N2a M0 — 手術＋輔助治療",bm:["EGFR"],src:VI.nsclc,
-  pref:[
-    {d:"肺葉切除術 ＋ 系統性縱隔淋巴結廓清",cat:"Cat.1"},
-    {d:"Nivolumab ＋ 化療（新輔助 3 週期）→ 手術 → Nivolumab × 1 年（輔助）",trial:"CheckMate 816",cat:"Cat.1",n:"Stage IIA–IIIA"},
-  ],
-  adj:[
-    {d:"Osimertinib 80mg QD × 3 年（EGFR 陽性）",trial:"ADAURA",cat:"Cat.1"},
-    {d:"Atezolizumab（PD-L1 ≥1%，無 EGFR/ALK）",trial:"IMpower010",cat:"Cat.1"},
-    {d:"Cisplatin-based 化療 × 4 週期",cat:"Cat.1"},
-  ],
-  notes:["術前影像：PET/CT ＋ 腦部 MRI（標準分期）","R1 切除後：考慮術後放療（PORT）","術中 N2 發現：需 MDT 重新評估可切除性"]},
+"nsclc-II":{title:"NSCLC Stage II",sub:"T2bN0 / T3N0 / T1–2N1 / T1N2a M0 — 手術＋圍手術期治療",bm:["EGFR","ALK","RET","PDL1"],src:VI.nsclc,pg:"NSCL-4、E、F",
+  secs:null, // 與可切除 III 期共用圍手術期內容，見下方組合
+  notes:["分期：PET/CT ＋ 腦部 MRI；縱隔淋巴結要有病理確認",
+   "N1 但不能手術：根治性同步化放療，之後鞏固（durvalumab；EGFR ex19del／L858R 用 osimertinib，Stage II 為 Cat.2A）",
+   "N0 但不能手術：SABR，或 ≥4 cm 者評估全身治療",
+   "完全切除的 N1 不建議術後放療；R1／R2 考慮再切除或放療"]},
 
-"nsclc-IIIA-res":{title:"NSCLC Stage IIIA — 可切除",sub:"T3-4N1 / T4N0 / T1N2b / T2-3N2a — MDT 確認可達 R0",bm:["EGFR"],src:VI.nsclc,
-  pref:[
-    {d:"Nivolumab ＋ 化療（新輔助 3 週期）→ 手術 → Nivolumab × 1 年",trial:"CheckMate 816",cat:"Cat.1"},
-    {d:"同步 cCRT → 手術（N2 降期後評估）",n:"需 MDT 評估手術時機"},
-  ],
-  adj:[
-    {d:"Osimertinib 80mg QD × 3 年（EGFR 陽性）",trial:"ADAURA",cat:"Cat.1"},
-    {d:"Cisplatin-based 化療 × 4 週期"},
-  ],
-  notes:["N2 可切除性需 MDT 共識（non-bulky N2 vs bulky N2）","Durvalumab 用於不可切除者；可切除者術後以 Osimertinib/Atezolizumab 為主","術前需完成 PD-L1 ＋ 完整 driver mutation 分析"]},
+"nsclc-IIIA-res":{title:"NSCLC Stage III — 可切除",sub:"IIIA，以及 IIIB 的 T2–3N2b、T4N2；須由胸腔外科與 MDT 在治療前判定",bm:["EGFR","ALK","RET","PDL1"],src:VI.nsclc,pg:"NSCL-7、8、14、B、E",
+  secs:null,
+  notes:["N2 以手術為主的條件較嚴：單站、不巨大、只需肺葉切除；不符合者走同步化放療",
+   "T4N2：流程圖（NSCL-14）列同步化放療，圍手術期用藥頁（NSCL-E）則把 T4N2 納入評估。兩頁寫法不同，請 MDT 決定",
+   "不可用新輔助治療去「拚」原本切不下來的腫瘤",
+   "Superior sulcus tumor：術前同步化放療（或符合條件者新輔助化免）→ 手術 → 輔助治療",
+   "術後 N2：全身治療為主；放療只考慮高風險者（包膜外侵犯、多站、廓清不足、無法接受全身治療）"]},
 
-"nsclc-III-unres":{title:"NSCLC Stage III — 不可切除",sub:"局部晚期，無法達到 R0 切除",bm:["PDL1"],src:VI.nsclc,
-  pref:[
-    {d:"Cisplatin ＋ Etoposide ＋ 同步放療（60–66 Gy）",cat:"Cat.1"},
-    {d:"Carboplatin ＋ Paclitaxel ＋ 同步放療",cat:"Cat.1",n:"Cisplatin 不耐受替代"},
-    {d:"Durvalumab 1500mg q4w × 最多 12 個月（cCRT 後未進展）",trial:"PACIFIC",cat:"Cat.1"},
+"nsclc-III-unres":{title:"NSCLC Stage III — 不可切除",sub:"含所有 N3、MDT 判定無法 R0 者",bm:["EGFR","PDL1"],src:VI.nsclc,pg:"NSCL-13、14、C、F",
+  secs:[
+   ["同步化放療（60–70 Gy，每次 2 Gy）","emerald","⭐",[
+    R("非鱗：Carboplatin 或 Cisplatin ＋ Pemetrexed；Carboplatin ＋ Paclitaxel；Cisplatin ＋ Etoposide","Cat.1","","四組都是首選；Cat.1 是指「同步化放療」這個策略","fix"),
+    R("鱗癌：Carboplatin ＋ Paclitaxel；Cisplatin ＋ Etoposide","Cat.1"),
+   ]],
+   ["化放療後未進展、PS 0–1：鞏固","sky","＋",[
+    R("EGFR ex19del／L858R：Osimertinib 80 mg QD，用到進展","Cat.1","LAURA","不要給 durvalumab：效益低，之後接 TKI 的毒性風險也較高","fix"),
+    R("沒有 EGFR ex19del／L858R：Durvalumab 1500 mg Q4W，最多 12 個月","Cat.1","PACIFIC","不限 PD-L1。NCCN 只排除 EGFR ex19del／L858R；有 ALK、RET、ROS1 者沒有另外規定，請 MDT 討論"),
+   ]],
+   ["無法同步化放療","blue","✔",[
+    R("序貫化療 → 放療，或單獨放療（衰弱者）","Cat.2A","","序貫之後也可接 durvalumab 或 osimertinib 鞏固"),
+   ]],
   ],
-  other:[
-    {d:"Cisplatin ＋ Pemetrexed ＋ 同步放療（非鱗）",cat:"Cat.2A"},
-    {d:"序貫化療 → 放療（PS 差 / 無法同步者）"},
-  ],
-  notes:["放療前：確認 FEV1 / DLCO；肺 V20 <30–35%","PACIFIC 更新：PD-L1 TPS 不影響 Durvalumab 決策","EGFR/ALK 突變者：cCRT 後 Durvalumab 療效存疑，建議 MDT 討論"]},
+  notes:["放療限制：肺 V20 ≤35–40%、平均肺劑量 ≤20 Gy；≥70 歲、用 taxane、FEV1 或 DLCO <50% 者用 V20 <35%；有 IPF／UIP 更保守","常規不建議拉高到 74 Gy；IMRT 優於 3D-CRT","要用 durvalumab 或 osimertinib，就不要再加鞏固化療","所以化放療前就要知道 EGFR 結果"]},
 
-"nsclc-IV-driver":{title:"NSCLC Stage IV — 有 Driver Mutation",sub:"Targetable oncogenic driver 確認陽性",bm:["EGFR","ALK","ROS1","BRAF","KRAS","MET","RET","NTRK","HER2"],src:VI.nsclc,
-  pref:[{d:"依 Biomarker 選擇對應一線 TKI（→ 見「標記」頁）",cat:"Cat.1",n:"一線首選，不建議先給 ICI"}],
-  other:[],
-  notes:["EGFR/ALK 陽性：一線不建議 ICI（irAE 風險高且 OS 無獲益）","腦轉移：Osimertinib（EGFR）/ Alectinib 或 Lorlatinib（ALK）優先（CNS 穿透力強）","KRAS G12C：一線仍走 ICI ± chemo；G12C 抑制劑目前為二線","疾病進展後：重新切片評估耐藥機制（T790M / MET 擴增 / 旁路活化）"]},
+"nsclc-IV-driver":{title:"NSCLC Stage IV — 有 Driver",sub:"不是每一種 driver 都要先用標靶，先看屬於哪一組",bm:["EGFR","ALK","ROS1","RET","BRAF","MET","NTRK","HER2","KRAS","NRG1"],src:VI.nsclc,pg:"NSCL-21～37、J",
+  secs:[
+   ["第 1 組：一線就用標靶","emerald","⭐",[
+    R("EGFR ex19del／L858R：Osimertinib；＋含鉑/pemetrexed；或 Lazertinib ＋ Amivantamab","Cat.1","FLAURA / FLAURA2 / MARIPOSA"),
+    R("EGFR ex20ins：Carboplatin ＋ Pemetrexed ＋ Amivantamab","Cat.1","PAPILLON"),
+    R("EGFR S768I／L861Q／G719X：Afatinib 或 Osimertinib","Cat.2A"),
+    R("ALK：Alectinib、Brigatinib、Ensartinib† 或 Lorlatinib","Cat.1"),
+    R("ROS1：Repotrectinib 或 Taletrectinib†","Cat.2A"),
+    R("RET：Selpercatinib（Cat.1）或 Pralsetinib（Cat.2A）","Cat.1","LIBRETTO-431"),
+    R("NTRK：Larotrectinib、Entrectinib 或 Repotrectinib","Cat.2A"),
+    R("MET ex14：Capmatinib 或 Tepotinib","Cat.2A"),
+   ]],
+   ["第 2 組：一線標靶或免疫／化療都可以","sky","✔",[
+    R("BRAF V600E：Dabrafenib ＋ Trametinib、Encorafenib ＋ Binimetinib，或依 PD-L1 選全身治療","Cat.2A","","三者同列首選","fix"),
+    R("HER2 突變：Zongertinib†、Sevabertinib，或全身治療","Cat.2A","","","new"),
+   ]],
+   ["第 3 組：一線先全身治療，標靶留到後線","orange","🔁",[
+    R("KRAS G12C：依 PD-L1 選一線 → 後線 Sotorasib 或 Adagrasib","Cat.1","CodeBreaK 200 / KRYSTAL-12"),
+    R("NRG1 融合：一線全身治療 → 後線 Zenocutuzumab†","Cat.2A","eNRGy","","new"),
+   ]],
+  ],
+  notes:["EGFR、ALK、RET、ROS1：一線不用免疫單藥，即使 PD-L1 很高","剛用過免疫治療就接 osimertinib，肺炎風險較高（尤其 3 個月內）","TKI 大多可用於 PS 0–4","進展時考慮重新切片（排除小細胞轉化），並同時送 ctDNA","腦轉移：先看標記頁的 CNS 欄，再與放腫科討論 SRS 時機"]},
 
-"nsclc-IV-nd-high":{title:"NSCLC Stage IV — 無 Driver · PD-L1 ≥50%",sub:"免疫優勢族群，可考慮 ICI 單藥",bm:["PDL1"],src:VI.nsclc,
-  pref:[
-    {d:"Pembrolizumab 200mg q3w 單藥",trial:"KEYNOTE-024",cat:"Cat.1",n:"PFS 10.3 vs 6 mo；PS 0-1"},
-    {d:"Pembrolizumab ＋ Cis/Carbo ＋ Pemetrexed（非鱗）",trial:"KEYNOTE-189",cat:"Cat.1"},
-    {d:"Pembrolizumab ＋ Carbo ＋ Paclitaxel/nab-Pac（鱗）",trial:"KEYNOTE-407",cat:"Cat.1"},
+"nsclc-IV-pend":{title:"NSCLC Stage IV — 基因結果還沒出來",sub:"先送檢，再決定要不要等",bm:["EGFR","ALK","PDL1"],src:VI.nsclc,pg:"NSCL-19、20、H",
+  secs:[
+   ["現在要做的事","emerald","⭐",[
+    R("組織＋血漿 ctDNA 同時送多基因檢測","Cat.2A","","EGFR、ALK、RET、PD-L1 為 Cat.1；另含 ROS1、BRAF、KRAS、MET ex14、HER2、NTRK、NRG1","fix"),
+    R("DNA 檢測沒找到 driver：補做 RNA 定序","Cat.2A","","ROS1、RET、NTRK、NRG1、MET ex14 較容易漏"),
+    R("同一檢體加做 HER2 與 c-Met 免疫染色","Cat.2A","","供後線選藥","new"),
+   ]],
+   ["急需治療、等不了報告","orange","⏱",[
+    R("先給 1 個療程化療，不加免疫治療","Cat.2A","","避免之後驗出 EGFR、ALK 等 driver 時，標靶接在免疫後面增加毒性","fix"),
+   ]],
   ],
-  other:[
-    {d:"Nivolumab ＋ Ipilimumab ± 化療 2 週期",trial:"CheckMate 9LA / 227",cat:"Cat.1"},
-    {d:"Atezolizumab ＋ Bev ＋ Carbo ＋ Pac（非鱗；EGFR/ALK 後線亦可）",trial:"IMpower150",cat:"Cat.1"},
-  ],
-  notes:["TPS ≥50%：單藥 Pembro Cat.1；但高腫瘤負荷者考慮 Pembro＋化療","寡轉移（M1b）：系統治療 ＋ 消融性局部治療（SRS / SBRT）","症狀性腦轉移：先局部治療（SRS/WBRT）→ 後系統治療"]},
+  notes:["不要用年齡、性別、抽菸史來決定要不要驗","血漿陰性不能當作沒有突變，要回頭看組織"]},
 
-"nsclc-IV-nd-mid":{title:"NSCLC Stage IV — 無 Driver · PD-L1 1–49%",sub:"中等 PD-L1，ICI 需與化療併用",bm:["PDL1"],src:VI.nsclc,
-  pref:[
-    {d:"Pembrolizumab ＋ Cis/Carbo ＋ Pemetrexed（非鱗）",trial:"KEYNOTE-189",cat:"Cat.1"},
-    {d:"Pembrolizumab ＋ Carbo ＋ Paclitaxel/nab-Pac（鱗）",trial:"KEYNOTE-407",cat:"Cat.1"},
+"nsclc-IV-nd-high":{title:"NSCLC Stage IV — 無 Driver · PD-L1 ≥50%",sub:"免疫單藥或化療＋免疫都是首選",bm:["PDL1"],src:VI.nsclc,pg:"NSCL-J 3、K",
+  secs:[
+   ["首選","emerald","⭐",[
+    R("Pembrolizumab 單藥","Cat.1","KEYNOTE-024"),
+    R("Atezolizumab 單藥","Cat.1","IMpower110","","fix"),
+    R("Cemiplimab 單藥","Cat.1","EMPOWER-Lung 1","","fix"),
+    PEM_PEMBRO,SQ_PEMBRO,CEMI_COMBO,
+   ]],
+   ["其他推薦","blue","✔",[
+    NICHEMO,ABCP,ANC,
+    R("Durvalumab ＋ Tremelimumab ＋ 含鉑化療","Cat.2B","POSEIDON"),
+   ]],
+   ["特定情況","amber","◇",[
+    R("Nivolumab ＋ Ipilimumab（不加化療）","Cat.1","CheckMate 227"),
+   ]],
+   LATER_ND,
   ],
-  other:[{d:"Nivolumab ＋ Ipilimumab ± 化療 2 週期",trial:"CheckMate 9LA / 227",cat:"Cat.1"}],
-  notes:["TPS 1–49%：不建議 ICI 單藥（KEYNOTE-024 亞組療效較差）","Carboplatin 替代 Cisplatin：腎功能不良 / 神經毒性 / 高齡","Pemetrexed 維持：非鱗腺癌 PR/SD 患者"]},
+  notes:["腫瘤負荷大、症狀明顯、需要快速反應時，傾向化療＋免疫（臨床判斷，NCCN 沒有排序）",...NODRV_NOTES]},
 
-"nsclc-IV-nd-low":{title:"NSCLC Stage IV — 無 Driver · PD-L1 <1%",sub:"低免疫，以化療＋ICI 組合為主",bm:["PDL1"],src:VI.nsclc,
-  pref:[
-    {d:"Pembrolizumab ＋ Cis/Carbo ＋ Pemetrexed（非鱗）",trial:"KEYNOTE-189",cat:"Cat.1"},
-    {d:"Pembrolizumab ＋ Carbo ＋ Paclitaxel/nab-Pac（鱗）",trial:"KEYNOTE-407",cat:"Cat.1"},
-    {d:"Nivolumab ＋ Ipilimumab ＋ 化療 2 週期",trial:"CheckMate 9LA",cat:"Cat.1"},
+"nsclc-IV-nd-mid":{title:"NSCLC Stage IV — 無 Driver · PD-L1 1–49%",sub:"化療＋免疫為首選",bm:["PDL1"],src:VI.nsclc,pg:"NSCL-J 4、K",
+  secs:[
+   ["首選","emerald","⭐",[PEM_PEMBRO,SQ_PEMBRO,CEMI_COMBO]],
+   ["其他推薦","blue","✔",[
+    NICHEMO,
+    R("Nivolumab ＋ Ipilimumab（不加化療）","Cat.1","CheckMate 227"),
+    ABCP,ANC,
+    R("Durvalumab ＋ Tremelimumab ＋ 含鉑化療","Cat.1","POSEIDON","非鱗 Cat.1；鱗癌 Cat.2A"),
+   ]],
+   ["特定情況","amber","◇",[
+    R("Pembrolizumab 單藥","Cat.2B","KEYNOTE-042","不能接受合併治療時才考慮","fix"),
+   ]],
+   LATER_ND,
   ],
-  other:[],
-  notes:["PD-L1 <1%：ICI 單藥無效（Cat.3），必須與化療併用","TMBI 高（≥10 mut/Mb）：Nivo ＋ Ipi 仍可考慮（CheckMate 227）","化療 ＋ ICI：ORR ~48–60%，不受 PD-L1 低表現影響"]},
+  notes:NODRV_NOTES},
 
-"nsclc-IV-ps-poor":{title:"NSCLC Stage IV — PS 差 ECOG 3–4",sub:"體能狀態不良，治療耐受度受限",bm:[],src:VI.nsclc,
-  pref:[
-    {d:"最佳支持性療護（BSC）＋ 姑息放療（骨轉移/腦轉移/SVCO）",cat:"Cat.1"},
-    {d:"若有 EGFR/ALK driver：TKI 單藥（口服，低毒性）仍可考慮",n:"視 PS 原因判斷（腫瘤性可逆 vs 基礎疾病）"},
+"nsclc-IV-nd-low":{title:"NSCLC Stage IV — 無 Driver · PD-L1 <1%",sub:"化療＋免疫為首選",bm:["PDL1"],src:VI.nsclc,pg:"NSCL-K 2～5",
+  secs:[
+   ["首選","emerald","⭐",[PEM_PEMBRO,SQ_PEMBRO,CEMI_COMBO]],
+   ["其他推薦","blue","✔",[
+    NICHEMO,
+    R("Nivolumab ＋ Ipilimumab（不加化療）","Cat.2A","CheckMate 227"),
+    ABCP,ANC,
+    R("Durvalumab ＋ Tremelimumab ＋ 含鉑化療","Cat.1","POSEIDON"),
+   ]],
+   LATER_ND,
   ],
-  other:[{d:"Carboplatin 單藥（AUC 5–6）× 4–6 週期",n:"ECOG 2 邊界患者"}],
-  notes:["區分 PS 原因：腫瘤所致（可逆）vs 基礎疾病（不可逆）","可逆性 PS 差：試驗性化療 2 週期後重新評估","不建議雙藥化療或 ICI（毒性風險 > 獲益）"]},
+  notes:["PD-1／PD-L1 單藥不在 PD-L1 <1%、PS 0–2 的一線建議內","TMB 已不列為 NCCN 的選藥依據（2020 年移除）",...NODRV_NOTES]},
 
-"sclc-ls1":{title:"SCLC 局限期 Stage I–IIA",sub:"T1-2 N0 M0 — 評估手術可行性",bm:[],src:VI.sclc,
-  pref:[
-    {d:"手術切除（肺葉切除 ＋ 縱隔廓清）→ 術後化療（Carbo/Cis ＋ Etopo × 4）",n:"可手術者首選"},
-    {d:"Cisplatin ＋ Etoposide × 4 ＋ 同步胸部放療（45 Gy BID）",trial:"INT 0096",cat:"Cat.1",n:"不可手術者"},
-    {d:"Durvalumab 1500mg q28d 鞏固治療 × 最多 24 個月",trial:"ADRIATIC",cat:"Cat.1",n:"OS HR 0.73；cCRT 或術後化療後未進展"},
+"nsclc-IV-nd-unk":{title:"NSCLC Stage IV — 無 Driver · PD-L1 未知",sub:"先補驗；不能等時選不看 PD-L1 的組合",bm:["PDL1"],src:VI.nsclc,pg:"NSCL-19、K 2～3",
+  secs:[
+   ["不看 PD-L1 也能用的首選","emerald","⭐",[PEM_PEMBRO,SQ_PEMBRO,CEMI_COMBO]],
   ],
-  other:[
-    {d:"SBRT / SABR（極早期，不可手術）",cat:"Cat.2B"},
-    {d:"54 Gy SIB BID（放療替代方案）",trial:"Yu J Phase 3"},
-  ],
-  notes:["手術後 pN1/N2 發現：追加術後化放療","若計畫 PCI：需在 Durvalumab 前完成；目前 MRI 監測策略漸趨主流"]},
+  notes:["不要在 PD-L1 未知時給免疫單藥","前提是已確認沒有 EGFR、ALK、RET、ROS1；driver 也未知時，第一個療程先不加免疫",...NODRV_NOTES]},
 
-"sclc-ls2":{title:"SCLC 局限期 Stage IIB–IIIC",sub:"N＋ 或 T3-4 — 同步化放療為主",bm:[],src:VI.sclc,
-  pref:[
-    {d:"Cisplatin ＋ Etoposide × 4–6 ＋ 同步胸部放療（45 Gy BID）",trial:"INT 0096 / CONVERT",cat:"Cat.1"},
-    {d:"Durvalumab 1500mg q28d 鞏固治療 × 最多 24 個月",trial:"ADRIATIC",cat:"Cat.1",n:"OS HR 0.73（vs placebo）"},
+"nsclc-IV-ps-poor":{title:"NSCLC Stage IV — PS 差 ECOG 3–4",sub:"先問兩件事：有沒有 driver？PS 差是不是腫瘤造成的？",bm:["EGFR","ALK","ROS1","RET","PDL1"],src:VI.nsclc,pg:"NSCL-J、K、21～37",
+  secs:[
+   ["有 driver","emerald","⭐",[
+    R("對應的 TKI 仍可使用","Cat.2A","","NCCN 對多數 TKI 標示 PS 0–4 可用；所以 PS 差更要驗基因","fix"),
+   ]],
+   ["沒有 driver","sky","✔",[
+    R("最佳支持治療＋安寧緩和團隊","Cat.2A"),
+    R("PS 3：Atezolizumab 單藥","Cat.2A","IPSOS","PS 4 不適用；不限 PD-L1","fix"),
+    R("緩和放療","Cat.2A","","PS 差者用短療程，例：胸部症狀 17 Gy/2 次；骨轉移 8 Gy/1 次"),
+   ]],
   ],
-  other:[
-    {d:"Carboplatin ＋ Etoposide（Cisplatin 不耐受替代）"},
-    {d:"54 Gy SIB BID（OS 優勢）",trial:"Yu J Phase 3"},
-    {d:"66 Gy QD（試驗中）",trial:"CALGB 30610"},
-  ],
-  notes:["PS 0-2：同步 cCRT 優先；PS 3-4：化療優先，放療視況而定","腦部 MRI 追蹤：CR/PR 後每 3 個月 × 1 年，後每 6 個月"]},
+  notes:["化療與其他免疫組合只列在 PS 0–2","PS 因腫瘤而差、治療後改善到 0–2，就重新走 PS 0–2 路徑","ECOG 2 走一般路徑，以 carboplatin 為主並調整劑量"]},
 
-"sclc-es":{title:"SCLC 廣泛期 (ES-SCLC)",sub:"任何 M1 — 全身系統治療為主",bm:[],src:VI.sclc,
-  pref:[
-    {d:"Carboplatin AUC5 ＋ Etoposide ＋ Atezolizumab 1200mg（q21d × 4）→ Atezolizumab 維持",trial:"IMpower133",cat:"Cat.1"},
-    {d:"Cis/Carbo ＋ Etoposide ＋ Durvalumab → Durvalumab 維持",trial:"CASPIAN",cat:"Cat.1"},
+"sclc-ls1":{title:"SCLC 局限期 Stage I–IIA",sub:"T1–2 N0 M0 — 縱隔淋巴結病理陰性才考慮手術",bm:[],src:VI.sclc,pg:"SCL-2、3、E、F",
+  secs:[
+   ["可手術","emerald","⭐",[
+    R("肺葉切除＋縱隔淋巴結廓清或取樣 → 術後化療 4 週期","Cat.2A","","術前要先做侵入性縱隔分期"),
+    R("術後 pN2：化療＋縱隔放療；pN1：可考慮放療；R1／R2：化療＋同步放療","Cat.2A","","","fix"),
+   ]],
+   ["不手術","sky","✔",[
+    R("SABR → 化療 4 週期","Cat.2A","","","fix"),
+    R("同步化放療（Cisplatin ＋ Etoposide × 4）","Cat.2A"),
+   ]],
+   ["同步化放療後未進展","blue","＋",[
+    R("Durvalumab 1500 mg Q4W，最多 24 個月","Cat.1","ADRIATIC","只用於「同步化放療後」，不是手術＋化療之後","fix"),
+   ]],
   ],
-  other:[
-    {d:"Carboplatin ＋ Etoposide（無 ICI 指徵或禁忌者）"},
-    {d:"Lurbinectedin 加入 Atezolizumab 維持（≥SD 後，符合條件）",trial:"IMforte",n:"ECOG 0-1 ＋ 無腦轉移病史"},
+  notes:["PCI：病理 I–IIA 期的好處不明，可改腦部 MRI 追蹤","Carboplatin ＋ etoposide 用在 cisplatin 禁忌或無法耐受時"]},
+
+"sclc-ls2":{title:"SCLC 局限期 Stage IIB–IIIC",sub:"N＋ 或 T3–4 — 同步化放療",bm:[],src:VI.sclc,pg:"SCL-4、E、F",
+  secs:[
+   ["首選","emerald","⭐",[
+    R("Cisplatin ＋ Etoposide × 4 週期＋同步胸部放療","Cat.1","INT 0096 / CONVERT","一共 4 週期，不是 4–6；放療從第 1 或第 2 週期開始（Cat.1）","fix"),
+    R("之後未進展：Durvalumab 1500 mg Q4W，最多 24 個月","Cat.1","ADRIATIC","中位 OS 55.9 vs 33.4 個月；若要做 PCI，先做完再開始"),
+   ]],
+   ["放療劑量","sky","☢",[
+    R("45 Gy／30 次，每天 2 次，3 週","Cat.1","INT 0096","優於 45 Gy／5 週每天 1 次；兩次間隔至少 6 小時"),
+    R("54 Gy SIB／30 次，每天 2 次，3 週","Cat.2A","第 3 期試驗","中位 OS 60.7 vs 39.5 個月（對照 45 Gy BID）"),
+    R("每天 1 次者：66–70 Gy","Cat.2A","CONVERT / CALGB 30610","存活與 45 Gy BID 相近，沒有更好"),
+   ]],
+   ["化療替代","blue","✔",[
+    R("Carboplatin AUC 5–6 ＋ Etoposide","Cat.2A","","Cisplatin 禁忌或無法耐受"),
+   ]],
   ],
-  notes:["後線：Tarlatamab-dlle 10mg q21d（Cat.1）；v2.2026 已移除 CTFI 限制（DeLLphi-301）","Lurbinectedin 加入維持：≥SD after 4 cycles ＋ ECOG 0-1 ＋ 無腦轉移病史","脊髓壓迫（MESCC）：緊急放療 ＋ Dexamethasone（最高優先）"]},
+  notes:["化療劑量：cisplatin 75 mg/m² D1 ＋ etoposide 100 mg/m² D1–3；或 cisplatin 60 ＋ etoposide 120","PS 3–4 因腫瘤造成：全身治療 ± 放療；非腫瘤造成：個別化處理","PCI 25 Gy／10 次：反應良好者討論；>60 歲神經毒性較高，PS 差或認知受損者不做","腦部 MRI：第 1 年每 3–4 個月、第 2 年每 6 個月，不論有沒有做 PCI"]},
+
+"sclc-es":{title:"SCLC 廣泛期 (ES-SCLC)",sub:"化療＋免疫 4 週期 → 加強型維持",bm:[],src:VI.sclc,pg:"SCL-5～8、E",
+  secs:[
+   ["一線誘導（Q3W × 4）","emerald","⭐",[
+    R("Cis/Carboplatin ＋ Etoposide ＋ Durvalumab 1500 mg","Cat.1","CASPIAN"),
+    R("Carboplatin AUC 5 ＋ Etoposide ＋ Atezolizumab 1200 mg","Cat.1","IMpower133"),
+   ]],
+   ["4 週期後未進展：維持","sky","＋",[
+    R("接 durvalumab：Durvalumab 1500 mg D1 ＋ Tarlatamab 10 mg D1、D15，Q4W","Cat.1","DeLLphi-305","V2.2027 新增，NCCN 建議加上 tarlatamab","new"),
+    R("接 atezolizumab：Atezolizumab 1200 mg ＋ Lurbinectedin 3.2 mg/m²，Q3W","Cat.1","IMforte","條件：至少 SD、ECOG 0–1、沒有腦轉移病史；OS HR 0.73","new"),
+    R("單用 Durvalumab 1500 mg Q4W，或 Atezolizumab 1200 mg Q3W","Cat.1","","不適合加藥者。Atezolizumab 1680 mg Q4W 為 Cat.2A"),
+    R("Atezolizumab 1680 mg ＋ Tarlatamab，Q4W","Cat.2B","DeLLphi-303","其他推薦","new"),
+   ]],
+   ["不能用免疫治療","blue","✔",[
+    R("Cis/Carboplatin ＋ Etoposide，4 週期（最多 6）","Cat.2A"),
+    R("鉑類 ＋ Irinotecan","Cat.2A","","特定情況"),
+   ]],
+   ["後線（PS 0–2）","orange","🔁",[
+    R("Tarlatamab：第 1 週期 D1 1 mg、D8 與 D15 各 10 mg，之後 10 mg 每 2 週","Cat.1","DeLLphi-304","含鉑化療後進展。中位 OS 13.6 vs 8.3 個月；約 56% 發生 CRS，要有監測與處置能力。劑量依仿單","fix"),
+    R("無病間隔長：再用含鉑雙藥 ± 免疫","Cat.2A"),
+    R("Irinotecan（有腦部病灶時考慮）或 Topotecan","Cat.2A"),
+    R("其他：CAV、Docetaxel、Paclitaxel、Gemcitabine、Temozolomide、口服 Etoposide；沒用過免疫者 Nivolumab／Pembrolizumab","Cat.2A"),
+    R("Lurbinectedin（沒用過者）","Cat.2B","","由首選降為其他推薦","new"),
+   ]],
+  ],
+  notes:["無症狀腦轉移：先全身治療。有症狀：先腦部放療＋類固醇","反應良好、胸部仍有殘餘病灶：考慮胸部鞏固放療（30 Gy/10 次起）","脊髓壓迫：類固醇（例：dexamethasone 10 mg 負荷，之後 4–6 mg Q4–6H）＋放療＋全身治療","EGFR 等 NSCLC 轉化成 SCLC：若續用 TKI，避免同時給免疫治療"]},
 };
 
+/* Stage II 與可切除 III 共用的圍手術期內容 */
+const PERIOP_NEO=["術前＋術後免疫（無 EGFR／ALK；≥4 cm 或淋巴結陽性）","emerald","⭐",[
+  R("Nivolumab ＋ 含鉑雙藥 → 手術 →（可續）Nivolumab","Cat.1","CheckMate 816 / 77T","816 只有術前；術後接續的證據是 77T","fix"),
+  R("Pembrolizumab ＋ 含 cisplatin 雙藥 → 手術 → Pembrolizumab（最多 39 週）","Cat.1","KEYNOTE-671","","fix"),
+  R("Durvalumab ＋ 含鉑雙藥 → 手術 → Durvalumab","Cat.1","AEGEAN","","fix"),
+]];
+const PERIOP_EGFR=["EGFR ex19del／L858R","sky","🎯",[
+  R("術前 Osimertinib ± 含鉑/pemetrexed → 手術 → Osimertinib","Cat.2A","NeoADAURA","Stage II 以上","new"),
+  R("先手術 → 輔助化療（適合者）→ Osimertinib 80 mg QD × 3 年","Cat.1","ADAURA"),
+]];
+const PERIOP_ADJ=["先手術者：術後輔助","blue","＋",[
+  R("含鉑化療 4 週期","Cat.2A","","IIB 以上建議；IIA 有高風險特徵才建議。術前已給過化療就不再給。非鱗首選 cisplatin/pemetrexed；鱗癌首選 cisplatin/gemcitabine 或 docetaxel"),
+  R("ALK 融合：Alectinib 600 mg BID × 2 年","Cat.1","ALINA","≥4 cm 或淋巴結陽性","fix"),
+  R("ALK 融合、做過輔助化療：Ensartinib†","Cat.2A","NEJM 2026","","new"),
+  R("RET 融合：Selpercatinib","Cat.1","LIBRETTO-432","IB–IIIA","new"),
+  R("化療後 Atezolizumab（PD-L1 ≥1%）","Cat.1","IMpower010","無 EGFR／ALK；≥4 cm 或淋巴結陽性"),
+  R("化療後 Pembrolizumab，最多 1 年","Cat.1","KEYNOTE-091","無 EGFR／ALK；≥4 cm 或淋巴結陽性；PD-L1 <1% 的好處不明","fix"),
+]];
+TX["nsclc-II"].secs=[
+  ["手術","emerald","🔪",[R("肺葉切除（或解剖性切除）＋縱隔淋巴結廓清","Cat.2A","","術前先決定要不要新輔助治療")]],
+  PERIOP_NEO,PERIOP_EGFR,PERIOP_ADJ];
+TX["nsclc-IIIA-res"].secs=[
+  PERIOP_NEO,PERIOP_EGFR,PERIOP_ADJ,
+  ["其他路徑","amber","◇",[
+    R("根治性同步化放療 → 鞏固","Cat.1","PACIFIC / LAURA","N2（T1–3）的主要選項之一；手術條件不理想就走這條","fix"),
+    R("術前同步化放療 → 手術","Cat.2A","","可切除 N2 的替代；放療計畫要能在不手術時直接做到根治劑量"),
+  ]]];
+
 /* ════════════════════════════════════════
-   §3  BIOMARKER DATA
+   §3  BIOMARKER DATA（first＝一線首選；alt＝一線其他／特定情況；later＝進展後）
 ════════════════════════════════════════ */
 const BM=[
-  {id:"EGFR",l:"EGFR 突變",sub:"Exon 18/19/20/21",freq:"~15%（亞洲 ~50%）",c:"sky",test:"NGS / ddPCR / Cobas",
-   mut:["Exon 19 del（~45%，最常見）","Exon 21 L858R（~40%）","Exon 18 G719X","Exon 20 ins（標準 TKI 相對抗拒）"],
-   first:[{d:"Osimertinib 80mg QD",trial:"FLAURA / FLAURA2",cat:"Cat.1",n:"ex19del/L858R；CNS ORR >60%"}],
-   other:[{d:"Osimertinib ＋ Cis/Carbo ＋ Pem",trial:"FLAURA2",cat:"Cat.1",n:"更高腫瘤負荷考慮"},{d:"Erlotinib ＋ Ramucirumab 10mg/kg q2w",trial:"RELAY",cat:"Cat.1"},{d:"Afatinib 40mg QD",trial:"LUX-Lung 3/6/7"}],
-   cns:"Osimertinib：CNS ORR >60%，為腦轉移首選 TKI；FLAURA2 腦轉移亞組可延後放療",
-   res:["T790M（1st/2nd gen TKI 後）→ Osimertinib（Cat.1）","C797S ＋ T790M → 組合策略或臨床試驗","Exon 20 ins：Amivantamab ＋ 化療（PAPILLON，Cat.1）"],txLink:"nsclc-IV-driver"},
-  {id:"ALK",l:"ALK 融合",sub:"EML4-ALK 等多種融合",freq:"~5%",c:"violet",test:"IHC / FISH / NGS",
-   mut:["EML4-ALK v1/v2/v3（最常見）","KIF5B-ALK","其他融合伴侶"],
-   first:[{d:"Alectinib 600mg BID",trial:"ALEX / J-ALEX",cat:"Cat.1",n:"PFS 34.8 mo；CNS ORR 81%"},{d:"Lorlatinib 100mg QD",trial:"CROWN",cat:"Cat.1",n:"5yr-PFS 60%；CNS 穿透最強"},{d:"Brigatinib 180mg QD（7d lead-in 90mg）",trial:"ALTA-1L",cat:"Cat.1"}],
-   other:[{d:"Ceritinib 450mg QD（with meal）",trial:"ASCEND-4"}],
-   cns:"Lorlatinib：腦/脊髓液穿透最強，多發或進展性腦轉移首選；Alectinib CNS ORR 81%",
-   res:["G1202R → 對 Lorlatinib 較敏感","Crizotinib 不再建議一線（已被 2/3 代取代）","先前 Alectinib 失敗 → Lorlatinib（有效率 ~47%）"],txLink:"nsclc-IV-driver"},
-  {id:"ROS1",l:"ROS1 融合",sub:"CD74-ROS1 等",freq:"~1–2%",c:"cyan",test:"NGS / FISH",
-   mut:["CD74-ROS1（最常見）","SLC34A2-ROS1","CCDC6-ROS1"],
-   first:[{d:"Entrectinib 600mg QD",trial:"STARTRK-2",cat:"Cat.1",n:"CNS 活性佳"},{d:"Crizotinib 250mg BID",trial:"PROFILE 1001",cat:"Cat.1"}],
-   other:[{d:"Repotrectinib 160mg QD",trial:"TRIDENT-1",n:"G2032R 耐藥可用"}],
-   cns:"Entrectinib：CNS 穿透力佳（STARTRK-2 腦轉移有效）",
-   res:["G2032R（Entrectinib/Crizotinib 後）→ Repotrectinib","ROS1 與 ALK kinase domain 相似，部分 ALK 藥物有活性"],txLink:"nsclc-IV-driver"},
-  {id:"BRAF",l:"BRAF V600E",sub:"點突變 Class I",freq:"~2–3%",c:"amber",test:"NGS",
-   mut:["V600E（Class I，最常見）","Class II/III 非 V600（策略不同）"],
-   first:[{d:"Dabrafenib 150mg BID ＋ Trametinib 2mg QD",trial:"BRF113928",cat:"Cat.1",n:"ORR 64%，PFS 10.8 mo"}],
-   other:[],
-   cns:"Dabrafenib ＋ Trametinib：有腦轉移活性（個案系列及延伸分析）",
-   res:["BRAF Class II/III 非 V600E：無批准靶向治療，建議臨床試驗","V600E 耐藥機制：NRAS/MEK 旁路"],txLink:"nsclc-IV-driver"},
-  {id:"KRAS",l:"KRAS G12C",sub:"點突變（吸菸者為主）",freq:"~13%",c:"orange",test:"NGS",
-   mut:["KRAS G12C（吸菸者相對常見）","KRAS G12D/V 等（目前無批准靶向藥）"],
-   first:[{d:"Sotorasib 960mg QD（二線）",trial:"CodeBreaK 200",cat:"Cat.1"},{d:"Adagrasib 600mg BID（二線）",trial:"KRYSTAL-1",cat:"Cat.1"}],
-   other:[{d:"Adagrasib ＋ Cetuximab（一線研究中）",trial:"KRYSTAL-7"}],
-   cns:"Adagrasib：部分腦轉移活性（KRYSTAL-7 腦轉移亞組）",
-   res:["KRAS G12C 抑制劑目前為二線（一線仍走 ICI ± chemo）","G12D/V/其他亞型：目前無批准靶向藥"],txLink:"nsclc-IV-nd-high"},
-  {id:"MET",l:"MET Exon 14",sub:"跳躍突變（Skipping）",freq:"~3–4%",c:"teal",test:"NGS（DNA ＋ RNA 優先）",
-   mut:["MET exon 14 skipping mutation（剪接位點突變）","多形性腺癌（Pleomorphic）相對常見"],
-   first:[{d:"Tepotinib 500mg QD",trial:"VISION",cat:"Cat.1",n:"ORR 46%，PFS 11.0 mo"},{d:"Capmatinib 400mg BID",trial:"GEOMETRY mono-1",cat:"Cat.1"}],
-   other:[{d:"Crizotinib 250mg BID",n:"替代選擇（活性較低）"}],
-   cns:"Tepotinib：有限腦轉移活性；VISION 腦轉移亞組 ORR ~54%",
-   res:["MET exon 14 跳躍突變 ≠ MET 擴增（copy number gain）：治療策略不同","MET 擴增作為 EGFR TKI 耐藥機制：TKI ＋ MET 抑制劑組合"],txLink:"nsclc-IV-driver"},
-  {id:"RET",l:"RET 融合",sub:"KIF5B-RET 等",freq:"~1–2%",c:"rose",test:"NGS（DNA ＋ RNA 優先）",
-   mut:["KIF5B-RET（最常見，~70%）","CCDC6-RET","NCOA4-RET"],
-   first:[{d:"Selpercatinib 160mg BID",trial:"LIBRETTO-431",cat:"Cat.1",n:"PFS 22.0 vs 11.2 mo"},{d:"Pralsetinib 400mg QD（空腹）",trial:"ARROW",cat:"Cat.1"}],
-   other:[],
-   cns:"兩者均有 CNS 活性；腦轉移患者可直接使用（無需先局部治療）",
-   res:["非選擇性 RET 抑制劑（Vandetanib/Cabozantinib）已非首選","Selpercatinib 耐藥：on-target kinase domain 突變"],txLink:"nsclc-IV-driver"},
-  {id:"NTRK",l:"NTRK 融合",sub:"泛癌種 NTRK1/2/3",freq:"<1%",c:"indigo",test:"Pan-TRK IHC 篩選 → NGS 確認",
-   mut:["NTRK1/2/3 基因融合（多種伴侶基因，pan-cancer 適應症）"],
-   first:[{d:"Larotrectinib 100mg BID",trial:"NAVIGATE / SCOUT",cat:"Cat.1",n:"ORR 79%（pan-cancer）"},{d:"Entrectinib 600mg QD",trial:"STARTRK-2",cat:"Cat.1",n:"CNS 活性"}],
-   other:[],
-   cns:"Entrectinib：較佳 CNS 穿透力（STARTRK-2 腦轉移有效）",
-   res:["Larotrectinib 耐藥 → 二代 TRK 抑制劑（Selitrectinib/Repotrectinib）","肺癌 NTRK 陽性率 <1%；非吸菸 / 年輕者相對較高"],txLink:"nsclc-IV-driver"},
-  {id:"HER2",l:"HER2 突變",sub:"Exon 20 ins 為主",freq:"~3%（突變）",c:"pink",test:"NGS（突變）/ IHC（過表現）",
-   mut:["HER2 exon 20 ins A775insYVMA（~40%，最常見）","HER2 L755S / V777L","HER2 過表現（IHC 2＋/3＋）"],
-   first:[{d:"T-DXd (Trastuzumab deruxtecan) 5.4mg/kg q3w",trial:"DESTINY-Lung02",cat:"Cat.1",n:"ORR 57.7%（HER2 突變）"}],
-   other:[{d:"Poziotinib（HER2 exon 20 ins 二線）",cat:"Cat.2B"}],
-   cns:"T-DXd：有腦轉移活性（DESTINY-Lung02 腦轉移亞組）",
-   res:["HER2 突變 vs 過表現（IHC 3＋）治療策略不同","HER2 過表現：T-DXd 亦有效（DESTINY-Lung05）"],txLink:"nsclc-IV-driver"},
-  {id:"PDL1",l:"PD-L1 TPS",sub:"免疫治療標記（全部患者必查）",freq:"全部患者必查",c:"emerald",test:"IHC 22C3 pharmDx (Dako) — 22C3 抗體",
-   mut:["TPS ≥50%：高表現（免疫優勢族群）","TPS 1–49%：低 / 中表現","TPS <1%：陰性"],
-   first:[{d:"TPS ≥50%（無 driver）：Pembrolizumab 200mg q3w 單藥",trial:"KEYNOTE-024",cat:"Cat.1"},{d:"任意 TPS：Pembro ＋ Cis/Carbo ＋ Pem（非鱗）",trial:"KEYNOTE-189",cat:"Cat.1"},{d:"任意 TPS：Pembro ＋ Carbo ＋ Pacl/nab-Pac（鱗）",trial:"KEYNOTE-407",cat:"Cat.1"}],
-   other:[{d:"Nivo ＋ Ipi ± 化療 2 週期",trial:"CheckMate 9LA / 227",cat:"Cat.1"},{d:"Atezolizumab ＋ Bev ＋ Carbo ＋ Pac（非鱗；EGFR/ALK 後線可用）",trial:"IMpower150",cat:"Cat.1"}],
-   cns:"ICI 對腦轉移有一定效果，但症狀性腦轉移仍建議先局部治療（SRS/WBRT）",
-   res:["EGFR/ALK 陽性：一線 ICI 無效且 irAE 風險增加，不建議","PD-L1 <1%：ICI 單藥無效（Cat.3），需與化療併用"],txLink:"nsclc-IV-nd-high"},
+  {id:"EGFR",l:"EGFR 突變",sub:"ex19del · L858R · 少見突變 · ex20ins",freq:"~15%（亞洲 ~50%）",c:"sky",test:"NGS（ex20ins 用 PCR 容易漏）",pg:"NSCL-21～26",
+   mut:["ex19del、L858R（占 85–90%）","S768I／L861Q／G719X（約 10%）","ex20ins（多數對 1–3 代 TKI 無效）"],
+   first:[
+    R("ex19del／L858R：Osimertinib 80 mg QD","Cat.1","FLAURA","PFS 18.9 vs 10.2 個月；PS 0–4 可用"),
+    R("ex19del／L858R：Osimertinib ＋ 含鉑/pemetrexed（非鱗）","Cat.1","FLAURA2","OS 47.5 vs 37.5 個月；毒性較高","fix"),
+    R("ex19del／L858R：Lazertinib ＋ Amivantamab","Cat.1","MARIPOSA","PFS 23.7 vs 16.6 個月，OS HR 0.75（對照 osimertinib）。起始要預防性抗凝、皮膚預防與類固醇","new"),
+    R("S768I／L861Q／G719X：Afatinib 或 Osimertinib","Cat.2A","","","fix"),
+    R("ex20ins：Carboplatin ＋ Pemetrexed ＋ Amivantamab（非鱗）","Cat.1","PAPILLON"),
+   ],
+   alt:[
+    R("ex19del／L858R：Afatinib、Erlotinib 或 Gefitinib","Cat.1","","特定情況"),
+    R("ex19del／L858R：Erlotinib ＋ Ramucirumab 或 Bevacizumab","Cat.2A","RELAY / NEJ026","特定情況"),
+    R("ex19del／L858R：Lazertinib 單用","Cat.2A","","特定情況","new"),
+    R("S768I／L861Q／G719X：Erlotinib、Gefitinib，或 Lazertinib ＋ Amivantamab","Cat.2A","CHRYSALIS-2","","new"),
+   ],
+   later:[
+    R("Osimertinib 後、單處或腦部進展：局部治療＋續用 Osimertinib","Cat.2A"),
+    R("Osimertinib 後、多處進展：Carboplatin ＋ Pemetrexed ＋ Amivantamab","Cat.1","MARIPOSA-2","PFS 6.3 vs 4.2 個月","fix"),
+    R("Osimertinib 後、多處進展：含鉑/pemetrexed 並續用 Osimertinib","Cat.2A","COMPEL","","new"),
+    R("化療與 TKI 之後：Datopotamab deruxtecan 6 mg/kg Q3W（非鱗）","Cat.2A","TROPION-Lung","ORR 43%","new"),
+    R("1、2 代 TKI 後 T790M 陽性：Osimertinib","Cat.1","AURA3"),
+    R("ex20ins 後線：Amivantamab 或 Sunvozertinib†","Cat.2A","CHRYSALIS / WU-KONG1","","new"),
+   ],
+   cns:"Osimertinib 是腦轉移首選。軟腦膜轉移或腦部持續惡化可考慮 160 mg QD（BLOOM），不論有沒有 T790M。",
+   res:["進展時考慮切片：約 6% 轉化成小細胞癌","停 TKI 可能急速惡化（flare），換藥空窗要短","剛用過免疫治療再用 osimertinib，肺炎風險較高","Dacomitinib 已從 NCCN 一線清單移除"],go:{ct:"nsclc",ns:"IV",ecog:"0-1",driver:"yes"}},
+  {id:"ALK",l:"ALK 融合",sub:"EML4-ALK 等多種融合",freq:"~5%",c:"violet",test:"IHC（可單獨判定）/ FISH / NGS",pg:"NSCL-28、29",
+   mut:["EML4-ALK（最常見）","其他融合伴侶"],
+   first:[
+    R("Lorlatinib 100 mg QD","Cat.1","CROWN","5 年 PFS 60% vs 8%（對照 crizotinib）；約 21% 有認知或情緒影響"),
+    R("Alectinib 600 mg BID","Cat.1","ALEX","最終分析 OS 81.1 vs 54.2 個月"),
+    R("Brigatinib 90 mg QD × 7 天 → 180 mg QD","Cat.1","ALTA-1L","3 年 PFS 43% vs 19%"),
+    R("Ensartinib† 225 mg QD","Cat.1","eXalt3","PFS 25.8 vs 12.7 個月","fix"),
+   ],
+   alt:[R("Ceritinib 或 Crizotinib","Cat.2A","","特定情況；優先順序已在 2、3 代之後","fix")],
+   later:[
+    R("單處或腦部進展：局部治療＋續用原藥，或換 Lorlatinib、Neladalkib†","Cat.2A"),
+    R("多處進展：Lorlatinib（沒用過）或 Neladalkib†","Cat.2A","ALKOVE-1","V2.2027 新增 neladalkib，lorlatinib 失敗後也可用","new"),
+    R("標靶都用過：含鉑化療 ± Bevacizumab","Cat.2A","","不用免疫單藥"),
+   ],
+   cns:"Lorlatinib：可測量腦轉移的反應率 82%、完全緩解 71%。Alectinib、Brigatinib、Ensartinib 也有腦部活性。",
+   res:["G1202R、L1196M：Lorlatinib 或 Neladalkib†","L1196M/G1202R 複合突變：Lorlatinib 不適合，可用 Neladalkib†","2 代 TKI 後用 Lorlatinib：有 ALK 抗藥突變者反應率較高（組織檢測 69% vs 27%）"],go:{ct:"nsclc",ns:"IV",ecog:"0-1",driver:"yes"}},
+  {id:"ROS1",l:"ROS1 融合",sub:"CD74-ROS1 等",freq:"~1–2%",c:"cyan",test:"NGS（RNA 較佳）/ FISH；IHC 陽性要再確認",pg:"NSCL-30、31",
+   mut:["CD74-ROS1（最常見）","SLC34A2","CCDC6","GOPC（FIG）"],
+   first:[
+    R("Repotrectinib 160 mg QD × 14 天 → 160 mg BID","Cat.2A","TRIDENT-1","ORR 79%，PFS 35.7 個月","fix"),
+    R("Taletrectinib† 600 mg QD","Cat.2A","TRUST-I / II","PFS 45.6 個月（沒用過 TKI 者）","new"),
+   ],
+   alt:[R("Entrectinib 600 mg QD 或 Crizotinib 250 mg BID","Cat.2A","","由首選降為其他推薦；crizotinib 腦部效果差","fix")],
+   later:[
+    R("Repotrectinib、Taletrectinib†（沒用過者）、Lorlatinib 或 Zidesamtinib†","Cat.2A","","","new"),
+    R("單處進展：局部治療＋續用原藥；標靶都用過：全身治療","Cat.2A"),
+   ],
+   cns:"有腦轉移選 Repotrectinib、Taletrectinib† 或 Entrectinib。腦部反應率：Repotrectinib 89%（8/9）、Taletrectinib 76.5%（沒用過 TKI 者）。",
+   res:["G2032R：Repotrectinib、Taletrectinib† 或 Zidesamtinib†；Lorlatinib 不在此列"],go:{ct:"nsclc",ns:"IV",ecog:"0-1",driver:"yes"}},
+  {id:"RET",l:"RET 融合",sub:"KIF5B-RET 等",freq:"~1–2%",c:"rose",test:"NGS（RNA 優先）；FISH 可能漏",pg:"NSCL-35、E",
+   mut:["KIF5B-RET（最常見）","CCDC6-RET","NCOA4-RET"],
+   first:[
+    R("Selpercatinib 160 mg BID（<50 kg 用 120 mg BID）","Cat.1","LIBRETTO-431","PFS 24.8 vs 11.2 個月"),
+    R("Pralsetinib 400 mg QD（空腹）","Cat.2A","ARROW","ORR 72%（未治療者）","fix"),
+   ],
+   alt:[R("早期（IB–IIIA）術後：Selpercatinib","Cat.1","LIBRETTO-432","","new")],
+   later:[
+    R("一線沒用過：Selpercatinib 或 Pralsetinib","Cat.2A"),
+    R("標靶用過：全身治療；特定情況 Cabozantinib","Cat.2A"),
+   ],
+   cns:"Selpercatinib 腦部反應率 82% vs 58%（對照化療 ± pembrolizumab）；Pralsetinib 70%（10 人）。",
+   res:["免疫治療效益較差，不用免疫單藥"],go:{ct:"nsclc",ns:"IV",ecog:"0-1",driver:"yes"}},
+  {id:"BRAF",l:"BRAF V600E",sub:"點突變",freq:"~1–2%（腺癌）",c:"amber",test:"NGS / PCR",pg:"NSCL-32",
+   mut:["V600E（最常見）","非 V600：標靶角色未明"],
+   first:[
+    R("Dabrafenib 150 mg BID ＋ Trametinib 2 mg QD","Cat.2A","BRF113928","ORR 63.9%，OS 17.3 個月（一線）","fix"),
+    R("Encorafenib 450 mg QD ＋ Binimetinib 45 mg BID","Cat.2A","PHAROS","ORR 75%，OS 47.6 個月（一線）","fix"),
+    R("依 PD-L1 選免疫 ± 化療","Cat.2A","","與標靶同列首選","new"),
+   ],
+   alt:[R("無法耐受兩藥併用：Dabrafenib 或 Vemurafenib 單藥","Cat.2A","","特定情況")],
+   later:[R("一線沒用過標靶：兩組 BRAF ＋ MEK 擇一；用過者改全身治療","Cat.2A")],
+   cns:"NCCN 沒有列出優先藥物；有症狀者先與放腫科討論 SRS。",
+   res:["非 V600 突變不適用這些藥","發燒 ≥38°C：dabrafenib、trametinib 兩藥都先暫停（仿單）"],go:{ct:"nsclc",ns:"IV",ecog:"0-1",driver:"yes"}},
+  {id:"MET",l:"MET 異常",sub:"ex14 跳躍突變 · c-Met 蛋白過度表現",freq:"~3–4%（ex14，腺癌）",c:"teal",test:"ex14：NGS（RNA 較佳）；c-Met：IHC（SP44）",pg:"NSCL-34、H 6、K 5",
+   mut:["ex14 跳躍突變","c-Met IHC 3+ ≥50%（另一種檢查，兩者不能互相代替）","MET 擴增：新興標記"],
+   first:[
+    R("ex14：Capmatinib 400 mg BID","Cat.2A","GEOMETRY mono-1","ORR 68%，PFS 12.4 個月（一線）","fix"),
+    R("ex14：Tepotinib 500 mg QD（隨餐）","Cat.2A","VISION","ORR 57.3%，OS 21.3 個月（一線）","fix"),
+   ],
+   alt:[
+    R("ex14：依 PD-L1 選全身治療","Cat.2A","","其他推薦"),
+    R("ex14：Crizotinib","Cat.2A","","特定情況"),
+   ],
+   later:[
+    R("ex14、一線沒用過：Capmatinib 或 Tepotinib","Cat.2A","","同類藥不要在進展後互換"),
+    R("c-Met IHC 3+ ≥50%、EGFR 野生型、非鱗：Telisotuzumab vedotin† 1.9 mg/kg Q2W","Cat.2A","LUMINOSITY","ORR 34.6%；約 10% 有 ILD","new"),
+   ],
+   cns:"Capmatinib、Tepotinib 有腦部活性，但病人數少；有症狀者先局部治療。",
+   res:["EGFR TKI 後出現 MET 擴增，是另一種情境，見 EGFR 後線"],go:{ct:"nsclc",ns:"IV",ecog:"0-1",driver:"yes"}},
+  {id:"NTRK",l:"NTRK 融合",sub:"NTRK1/2/3",freq:"<1%",c:"indigo",test:"NGS（RNA 較佳）；IHC 只能篩檢",pg:"NSCL-33",
+   mut:["NTRK1/2/3 基因融合","點突變不算"],
+   first:[
+    R("Larotrectinib 100 mg BID","Cat.2A","","肺癌 15 人：ORR 73%，PFS 35.4 個月","fix"),
+    R("Entrectinib 600 mg QD","Cat.2A","","肺癌 51 人：ORR 62.7%，OS 41.5 個月","fix"),
+    R("Repotrectinib","Cat.2A","TRIDENT-1","肺癌未用過 TKI：ORR 62%","new"),
+   ],
+   alt:[],
+   later:[R("Larotrectinib 或 Entrectinib 進展後：Repotrectinib，或全身治療","Cat.2A","TRIDENT-1","ORR 42%（用過 TKI 者）","fix")],
+   cns:"腦部反應率：Entrectinib 64.3%、Larotrectinib 63%。",
+   res:["DNA 定序容易漏 NTRK1、NTRK3，陰性而高度懷疑時補 RNA"],go:{ct:"nsclc",ns:"IV",ecog:"0-1",driver:"yes"}},
+  {id:"HER2",l:"HER2（ERBB2）",sub:"突變 · IHC 3+ 過度表現",freq:"最多 ~5%（突變）",c:"pink",test:"突變：NGS；過度表現：IHC（用胃癌判讀標準）",pg:"NSCL-36、H 7、K 5",
+   mut:["ex20 插入／重複（最常見）","其他活化突變（例：S310X）","IHC 3+（與突變分開看）"],
+   first:[
+    R("突變：Zongertinib†","Cat.2A","Beamion LUNG-1","限酪胺酸激酶區突變。已治療者 ORR 71%","new"),
+    R("突變：Sevabertinib 20 mg BID","Cat.2A","SOHO-01","限酪胺酸激酶區突變。已治療者 ORR 64%；腹瀉 84–91%。台灣只核准後線","new"),
+    R("突變：依 PD-L1 選全身治療","Cat.2A"),
+   ],
+   alt:[],
+   later:[
+    R("突變：T-DXd 5.4 mg/kg Q3W","Cat.2A","DESTINY-Lung01 / 02","後線首選之一，不是一線；注意 ILD","fix"),
+    R("突變：Zongertinib† 或 Sevabertinib（沒用過者）","Cat.2A","","兩藥互換沒有資料","new"),
+    R("突變：T-DM1","Cat.2A","","特定情況"),
+    R("IHC 3+：T-DXd","Cat.2A","DESTINY-Lung01","","fix"),
+   ],
+   cns:"NCCN 沒有列出優先藥物；腦轉移請與放腫科一起決定。",
+   res:["T-DXd：ILD Grade 2 以上就永久停藥（仿單）","Poziotinib 不在 NCCN 建議內，已從本頁移除"],go:{ct:"nsclc",ns:"IV",ecog:"0-1",driver:"yes"}},
+  {id:"KRAS",l:"KRAS G12C",sub:"後線才用標靶",freq:"KRAS 突變 ~25%（北美腺癌）",c:"orange",test:"NGS / PCR",pg:"NSCL-27",
+   mut:["G12C","其他 KRAS 突變：NCCN 沒有建議的標靶"],
+   firstT:"一線：先走免疫 ± 化療",
+   first:[R("依 PD-L1 選一線全身治療","Cat.1","","見「治療」頁的無 driver 卡")],
+   alt:[],
+   later:[
+    R("Sotorasib 960 mg QD","Cat.1","CodeBreaK 200","PFS 5.6 vs 4.5 個月；OS 沒有差別（10.6 vs 11.3 個月）","fix"),
+    R("Adagrasib 600 mg BID","Cat.1","KRYSTAL-12","PFS 5.5 vs 3.8 個月","fix"),
+   ],
+   cns:"Adagrasib 腦部反應率 24% vs 11%（對照 docetaxel）。",
+   res:["兩種 G12C 抑制劑機轉相近，進展後不要互換","驗到 KRAS 突變，通常不會再有其他可用標靶的 driver"],go:{ct:"nsclc",ns:"IV",ecog:"0-1",driver:"no"}},
+  {id:"NRG1",l:"NRG1 融合",sub:"後線才用標靶",freq:"<1%",c:"lime",test:"RNA 定序；不能用 IHC",pg:"NSCL-37",tag:"new",
+   mut:["NRG1 基因融合","侵襲性黏液腺癌較常見"],
+   firstT:"一線：全身治療",
+   first:[R("依 PD-L1 選一線全身治療","Cat.2A")],
+   alt:[],
+   later:[R("Zenocutuzumab† 750 mg Q2W","Cat.2A","eNRGy","肺癌 ORR 29%，反應持續 12.7 個月","new")],
+   cns:"沒有足夠資料。",
+   res:["DNA 定序常漏掉；沒有 driver 的黏液腺癌要記得補 RNA"],go:{ct:"nsclc",ns:"IV",ecog:"0-1",driver:"yes"}},
+  {id:"PDL1",l:"PD-L1",sub:"IB 期以上都要驗",freq:"IB 以上必驗",c:"emerald",test:"IHC（各抗體判讀標準不同，22C3 常用）",pg:"NSCL-H 8、J、K",
+   mut:["≥50%","1–49%","<1%"],
+   firstT:"轉移性、無 driver：一線首選",
+   first:[
+    R("≥50%：Pembrolizumab、Atezolizumab 或 Cemiplimab 單藥","Cat.1","","","fix"),
+    R("不論高低：化療 ＋ Pembrolizumab","Cat.1","KEYNOTE-189 / 407"),
+    R("不論高低：化療 ＋ Cemiplimab","Cat.1","EMPOWER-Lung 3","","fix"),
+   ],
+   alt:[
+    R("1–49%：Pembrolizumab 單藥","Cat.2B","","不能接受合併治療時","fix"),
+    R("早期術後 Atezolizumab：PD-L1 ≥1%","Cat.1","IMpower010"),
+   ],
+   later:[R("沒用過免疫：Nivolumab、Atezolizumab；PD-L1 ≥1% 可用 Pembrolizumab","Cat.1")],
+   cns:"有症狀的腦轉移先做局部治療（SRS 為主）。",
+   res:["有 driver 時先看 driver：EGFR、ALK、RET、ROS1 即使 PD-L1 高，也不用免疫單藥","三期不可切除：durvalumab 鞏固不看 PD-L1"],go:{ct:"nsclc",ns:"IV",ecog:"0-1",driver:"no"}},
 ];
 
 /* ════════════════════════════════════════
    §4  SPECIAL SCENARIOS
 ════════════════════════════════════════ */
 const SC=[
-  {id:"stage3",i:"🔴",t:"Stage III 不可切除",s:"局部晚期，無法達到 R0",
-   body:["定義：侵犯大血管/心臟/氣管、N3、MDT 評估無法 R0 切除","標準：同步 cCRT（60–66 Gy）→ Durvalumab 鞏固 × 12 月","放療前：確認 FEV1/DLCO；肺 V20 <30–35%；IMRT 優於 3D-CRT","EGFR/ALK 突變者：cCRT 後 Durvalumab 療效存疑，需 MDT 討論","PACIFIC 更新：PD-L1 TPS 不影響 Durvalumab 決策"],
-   ref:"PACIFIC trial (NEJM 2017)；NCCN Cat.1",txKey:"nsclc-III-unres"},
-  {id:"oligo",i:"🟡",t:"寡轉移 Oligometastatic",s:"Stage IVA — M1b，單一器官單一轉移",
-   body:["定義：≤3–5 個轉移灶（各機構定義略異）","策略：系統治療 ＋ 消融性局部治療（SRS/SBRT/手術切除）","有 driver：TKI ＋ 局部消融（延遲更換系統治療時機）","無 driver：ICI ± 化療 ＋ 局部消融（SINDAS 結果支持）","胸部寡轉移：評估同步化放療可行性"],
-   ref:"SINDAS trial；NCCN NSCLC Cat.2A",txKey:"nsclc-IV-nd-high"},
-  {id:"brain",i:"🧠",t:"腦轉移",s:"症狀性或無症狀性腦部轉移",
-   body:["症狀性/大病灶（>3 cm）：先 SRS（1–4 個）或 WBRT（多發）→ 系統治療","無症狀腦轉移 ＋ EGFR：Osimertinib 可延後放療（FLAURA2 腦轉移亞組）","ALK：Alectinib（PFS 34.8 mo）或 Lorlatinib（最強 CNS 活性；CROWN）","軟腦膜轉移（LMD）：Osimertinib 160mg；Intrathecal MTX（需 MDT）","SCLC 腦轉移：SRS 或 WBRT；MRI 監測替代預防性 PCI"],
-   ref:"FLAURA2；CROWN；EORTC 22952",txKey:null},
-  {id:"poor-ps",i:"⚠️",t:"PS 不良 ECOG 2–4",s:"體能狀態差，治療耐受度受限",
-   body:["ECOG 2：單藥化療 / 減量 Carbo＋Etopo / ICI 單藥（PD-L1 ≥50%）","ECOG 3–4：以緩解症狀為主（姑息放療 / BSC）","區分：PS 因腫瘤所致（可逆）vs 基礎疾病（不可逆）","可逆性 PS 差：試驗性化療 2 週期後重新評估","Carboplatin-based 優先（避免 Cisplatin 腎/神經毒性）"],
-   ref:"NCCN PS scoring guidelines",txKey:"nsclc-IV-ps-poor"},
-  {id:"elderly",i:"👴",t:"高齡/衰弱患者",s:"≥70 歲或 Frailty 評估陽性",
-   body:["CGA（Comprehensive Geriatric Assessment）治療前建議進行","Carboplatin 替代 Cisplatin（腎毒性/聽毒性/嘔吐考量）","單藥 Vinorelbine / Gemcitabine（衰弱 ECOG 2）","ICI 單藥：年齡本身非禁忌，但 irAE 需積極監測","TKI（EGFR/ALK）：高齡不影響療效，注意多重用藥交互作用"],
-   ref:"ELVIS trial；IFCT-0501 trial",txKey:null},
-  {id:"recur",i:"🔁",t:"術後復發",s:"根治性切除後局部或遠處復發",
-   body:["局部復發（無遠處轉移）：評估再次手術 / SBRT / cCRT","遠處復發：視為 Stage IV 重新處理，補完整分子分型","EGFR/ALK 狀態重新評估（術前未做或腫瘤演化）","T790M（1st/2nd gen TKI 耐藥）→ Osimertinib","Osimertinib 輔助後復發：機制複雜，優先考慮臨床試驗"],
-   ref:"NCCN Recurrence；ADAURA extension",txKey:null},
-  {id:"sclc-vs",i:"🔵",t:"SCLC 局限期 vs 廣泛期",s:"分期是 SCLC 最關鍵治療分叉點",
-   body:["局限期：腫瘤局限一側胸腔，可納入安全放療野（含對側肺門/縱隔/鎖骨上）","廣泛期：任何 M1（含對側肺結節、惡性胸水）","LS：同步 cCRT ＋ Durvalumab 鞏固（ADRIATIC：OS HR 0.73）","ES：Carbo ＋ Etopo ＋ ICI（IMpower133 / CASPIAN）→ 維持 ICI","後線：Tarlatamab 10mg Cat.1（DeLLphi-301；v2.2026 移除 CTFI 限制）"],
-   ref:"ADRIATIC；IMpower133；CASPIAN；DeLLphi-301",txKey:"sclc-es"},
-  {id:"emerg",i:"🚨",t:"緊急表現",s:"SVCO / 氣道阻塞 / 大量胸水 / 脊髓壓迫",
-   body:["SVCO 症候群：Stent 置入（最快速緩解）→ 化療 ± 放療","中央氣道阻塞：硬式支氣管鏡 ＋ 支架 → 化療/放療","大量惡性胸水：Thoracentesis ＋ 胸膜固定術 / PleurX 引流","心包填塞：心包穿刺 / 心包造口 → 系統治療","脊髓壓迫（MESCC）：放療（緊急最高優先）＋ Dexamethasone 16mg/d"],
-   ref:"ESMO Supportive care guidelines",txKey:null},
+  {id:"stage3",i:"🔴",t:"Stage III 不可切除",s:"先驗 EGFR，再決定鞏固用藥",
+   body:["所有 N3，以及 MDT 判定無法 R0 的 III 期","同步化放療 60–70 Gy（Cat.1）","EGFR ex19del／L858R：接 Osimertinib（LAURA，Cat.1），不用 durvalumab","其他：接 Durvalumab 最多 12 個月（PACIFIC，Cat.1），不看 PD-L1","IIIB 的 T2–3N2b、T4N2 仍可評估手術，不要直接當成不可切除"],
+   ref:"NSCL-13、14、F",goL:"Stage III 不可切除",go:{ct:"nsclc",ns:"IIIB-C"}},
+  {id:"oligo",i:"🟡",t:"寡轉移 Oligometastatic",s:"M1b，或 M1c 但病灶數目、體積有限",
+   body:["不只 M1b：M1c 若病灶少、都能做根治性局部治療也算（試驗多為最多 3–5 處）","PS 0–2：全身治療＋轉移處局部治療，並處理胸部原發病灶","腦部單一或少數病灶：SRS 單獨；有症狀或需要病理時手術後加 SRS","EGFR 突變：Osimertinib ＋ 局部鞏固改善 PFS（NorthStar）","以免疫治療為主的同時性寡轉移，局部鞏固的好處還沒有證實（NRG-LU002 初步結果陰性）","寡進展：局部消融後可續用原本的藥"],
+   ref:"NSCL-15、16、C 5～6",goL:"Stage IV 治療",go:{ct:"nsclc",ns:"IV"}},
+  {id:"brain",i:"🧠",t:"腦轉移",s:"先看症狀，再看有沒有 CNS 有效的標靶",
+   body:["有症狀或水腫明顯：類固醇＋局部治療（SRS，或手術後 SRS）","病灶數目有限以 SRS 為主；全腦放療已不在 NSCLC 有限腦轉移的選項內","EGFR → Osimertinib；ALK → Lorlatinib、Alectinib 等；ROS1 → Repotrectinib、Taletrectinib†、Entrectinib","EGFR 軟腦膜轉移：Osimertinib 160 mg QD（BLOOM）","SCLC：無症狀先全身治療；需要放療時，少數病灶可選 SRS，全腦為 30 Gy/10 次，考慮避開海馬迴＋memantine","ES-SCLC 有腦轉移病史：不適合 Lurbinectedin ＋ Atezolizumab 維持"],
+   ref:"NSCL-15、23、28、30；SCL-E、F；無症狀病灶先藥或先放療請 MDT 決定"},
+  {id:"poor-ps",i:"⚠️",t:"PS 不良 ECOG 2–4",s:"PS 差更要驗 driver",
+   body:["有 driver：多數 TKI 在 PS 0–4 都可用","ECOG 2：走一般 PS 0–2 路徑，多用 carboplatin 並調整劑量","ECOG 3、無 driver：支持治療，或 Atezolizumab 單藥","ECOG 4、無 driver：支持治療","腫瘤造成的 PS 差，改善後要重新評估","SCLC 例外：PS 3–4 若是腫瘤造成，仍給全身治療"],
+   ref:"NSCL-J、K；SCL-4、5",goL:"ECOG 3–4 治療",go:{ct:"nsclc",ns:"IV",ecog:"3-4"}},
+  {id:"elderly",i:"👴",t:"高齡／衰弱病人",s:"看功能，不看年齡",
+   body:["治療前做衰弱或老年周全評估，較能預測併發症（NCCN 沒有指定工具）","70–89 歲：每週 Paclitaxel ＋ 每月 Carboplatin 優於單藥（OS 10.3 vs 6.2 個月）","III 期衰弱、無法同步：序貫化放療或單獨放療","≥70 歲做根治性放療：肺 V20 用較嚴的 <35%","標靶與免疫沒有年齡上限，注意交互作用與 irAE"],
+   ref:"NSCL-1、C 8；IFCT-0501（Lancet 2011）"},
+  {id:"recur",i:"🔁",t:"術後復發",s:"局部或遠處復發",
+   body:["局部可切除：再次切除（首選），或 SABR／體外放療","縱隔復發且沒放療過：同步化放療","遠處復發：視為 Stage IV，重新切片並補驗完整標記","骨轉移有骨折風險：先固定再放療；無症狀但高風險的骨轉移可考慮預防性放療；加上雙磷酸鹽或 denosumab","追蹤：I–II 期手術後 CT 每 6 個月、2–3 年，之後每年低劑量 CT；放療過或 III 期前 3 年每 3–6 個月"],
+   ref:"NSCL-17、18"},
+  {id:"sclc-vs",i:"🔵",t:"SCLC 局限期 vs 廣泛期",s:"關鍵是能不能安全放進根治性放療範圍",
+   body:["局限期：I–III 期，且能安全接受根治劑量放療","廣泛期：IV 期，或 T3–4 因多發肺結節、腫瘤／淋巴結體積太大，放不進放療範圍","局限期：同步化放療 4 週期 → Durvalumab","廣泛期：化免 4 週期 → Durvalumab ＋ Tarlatamab，或 Atezolizumab ＋ Lurbinectedin","後線首選：Tarlatamab（DeLLphi-304，Cat.1）"],
+   ref:"SCL-1、E；ST-1",goL:"SCLC 廣泛期",go:{ct:"sclc",sc:"es"}},
+  {id:"emerg",i:"🚨",t:"緊急表現",s:"SVCO／氣道阻塞／胸水／脊髓壓迫",
+   body:["SVC 症候群：支架，或放療／同步化放療 ± 支架；SCLC 以化療為主","中央氣道阻塞：支氣管鏡處理（切除、支架）＋放療","惡性胸水：胸膜固定術或留置引流管","惡性心包積液：引流或心包開窗","脊髓壓迫：立刻給類固醇（例：dexamethasone 10 mg 負荷，之後 4–6 mg Q4–6H）並緊急放療，同時照會神經外科或骨科（劑量出自 NCCN SCLC）"],
+   ref:"NSCL-14、18；SCL-5、Discussion MS-10"},
 ];
 
 /* ════════════════════════════════════════
    §5  REFERENCE DATA
 ════════════════════════════════════════ */
 const KT=[
-  {n:"FLAURA / FLAURA2",d:"Osimertinib 一線 EGFR 突變 NSCLC（±化療）",r:"NEJM 2018 / 2023"},
-  {n:"ALEX / CROWN",d:"Alectinib / Lorlatinib 一線 ALK 融合 NSCLC",r:"NEJM 2017 / 2020"},
-  {n:"CheckMate 816",d:"Nivolumab 新輔助 Stage IIA–IIIA NSCLC",r:"NEJM 2022"},
-  {n:"PACIFIC",d:"Durvalumab 維持不可切除 Stage III NSCLC",r:"NEJM 2017"},
-  {n:"KEYNOTE-024/189/407",d:"Pembrolizumab ± 化療治療轉移性 NSCLC",r:"NEJM 2016/2018/2018"},
-  {n:"ADAURA",d:"Osimertinib 術後輔助 EGFR NSCLC",r:"NEJM 2020"},
-  {n:"ADRIATIC",d:"Durvalumab 鞏固局限期 SCLC（cCRT 後）",r:"NEJM 2024；OS HR 0.73"},
-  {n:"IMpower133",d:"Atezolizumab ＋ 化療治療廣泛期 SCLC",r:"NEJM 2018"},
-  {n:"CASPIAN",d:"Durvalumab ＋ 化療治療廣泛期 SCLC",r:"Lancet 2019"},
-  {n:"DeLLphi-301",d:"Tarlatamab-dlle 治療 SCLC 後線（Cat.1）",r:"NEJM 2023"},
-  {n:"IMforte",d:"Lurbinectedin ＋ Atezolizumab 維持 ES-SCLC",r:"ASCO 2024"},
-  {n:"INT 0096",d:"同步 cCRT 45Gy BID vs 序貫（局限期 SCLC）",r:"NEJM 1992"},
-  {n:"CONVERT",d:"66Gy QD vs 45Gy BID（局限期 SCLC）",r:"Lancet Oncol 2017"},
+  {h:"早期與圍手術期"},
+  {n:"CheckMate 816／77T",d:"Nivolumab ＋ 化療術前；77T 另有術後接續",r:"NEJM 2025（816 OS）；NEJM 2024（77T）"},
+  {n:"KEYNOTE-671",d:"圍手術期 Pembrolizumab",r:"NEJM 2023"},
+  {n:"AEGEAN",d:"圍手術期 Durvalumab",r:"NEJM 2023"},
+  {n:"NeoADAURA／ADAURA",d:"EGFR：術前／術後 Osimertinib",r:"J Clin Oncol 2025；NEJM 2020"},
+  {n:"ALINA",d:"ALK：術後 Alectinib",r:"NEJM 2024"},
+  {n:"LIBRETTO-432",d:"RET：術後 Selpercatinib",r:"NEJM 2026"},
+  {n:"IMpower010／KEYNOTE-091",d:"術後 Atezolizumab／Pembrolizumab",r:"Lancet 2021；Lancet Oncol 2022"},
+  {h:"第三期不可切除"},
+  {n:"PACIFIC",d:"化放療後 Durvalumab（5 年追蹤）",r:"J Clin Oncol 2022"},
+  {n:"LAURA",d:"EGFR：化放療後 Osimertinib",r:"NEJM 2024"},
+  {h:"轉移性：標靶"},
+  {n:"FLAURA／FLAURA2／MARIPOSA",d:"EGFR 一線三種首選",r:"NEJM 2018；2023；2024"},
+  {n:"PAPILLON",d:"EGFR ex20ins 一線 Amivantamab ＋ 化療",r:"NEJM 2023"},
+  {n:"CROWN／ALEX",d:"ALK 一線 Lorlatinib／Alectinib",r:"NEJM 2020；2017"},
+  {n:"TRIDENT-1／TRUST",d:"ROS1：Repotrectinib／Taletrectinib",r:"NEJM 2024；J Clin Oncol 2025"},
+  {n:"LIBRETTO-431",d:"RET 一線 Selpercatinib",r:"NEJM 2023"},
+  {n:"Beamion LUNG-1／SOHO-01",d:"HER2 突變：Zongertinib／Sevabertinib",r:"NEJM 2025"},
+  {n:"CodeBreaK 200／KRYSTAL-12",d:"KRAS G12C 後線",r:"Lancet 2023；Lancet 2025"},
+  {h:"轉移性：免疫"},
+  {n:"KEYNOTE-024／189／407",d:"Pembrolizumab ± 化療",r:"NEJM 2016；2018；2018"},
+  {h:"小細胞肺癌"},
+  {n:"ADRIATIC",d:"局限期：化放療後 Durvalumab",r:"NEJM 2024"},
+  {n:"CASPIAN／IMpower133",d:"廣泛期一線化免",r:"Lancet 2019；NEJM 2018"},
+  {n:"IMforte",d:"Lurbinectedin ＋ Atezolizumab 維持",r:"Lancet 2025"},
+  {n:"DeLLphi-305",d:"Durvalumab ＋ Tarlatamab 維持",r:"NEJM 2026（doi 10.1056/NEJMoa2609482）"},
+  {n:"DeLLphi-304",d:"後線 Tarlatamab vs 化療",r:"NEJM 2025"},
+  {n:"INT 0096／CONVERT",d:"局限期放療劑量與次數",r:"NEJM 1999；Lancet Oncol 2017"},
+];
+
+/* 更新附註 */
+const UPD=[
+  {h:"影響用藥的更正",li:[
+   "三期不可切除 EGFR ex19del／L858R：化放療後改用 Osimertinib，不用 durvalumab",
+   "局限期 SCLC 化療是 4 週期（原寫 4–6）；Durvalumab 只用在同步化放療後，手術＋化療後不適用",
+   "SCLC 後線 Tarlatamab：第 1 週期遞增，之後每 2 週（原寫每 3 週）",
+   "KRAS G12C 藥物改放後線；T-DXd 在 HER2 突變是後線，不是一線；移除 Poziotinib",
+   "IIIB 的 T2–3N2b、T4N2 不再直接導向不可切除",
+   "PD-L1 1–49% 的 Pembrolizumab 單藥是特定情況 Cat.2B；移除查無出處的「Cat.3」",
+   "ROS1、BRAF、MET、NTRK 標靶為 Cat.2A（原標 Cat.1）",
+   "SABR 中央型不可用 54–60 Gy/3 次"]},
+  {h:"2027 新增",li:[
+   "ES-SCLC 維持：Durvalumab ＋ Tarlatamab（Cat.1）；Atezolizumab ＋ Lurbinectedin 升為 Cat.1；Lurbinectedin 後線降為 Cat.2B",
+   "ALK 後線 Neladalkib；術後 Ensartinib",
+   "RET 術後 Selpercatinib（Cat.1）；EGFR 術前 Osimertinib",
+   "ROS1 首選改為 Repotrectinib、Taletrectinib",
+   "HER2 突變一線 Zongertinib、Sevabertinib；新增 NRG1 卡、c-Met IHC、HER2 IHC 3+",
+   "新增「基因結果未出」與「PD-L1 未知」兩條路徑"]},
+  {h:"分期",li:[
+   "N2 依第 9 版只分 N2a、N2b（移除 N2a1／N2a2）；Tis 為 0 期、T1mi 為 IA1",
+   "SCLC 改用 NCCN SCLC 所附的第 8 版分期表，並補上廣泛期的例外條件"]},
 ];
 
 /* ════════════════════════════════════════
@@ -704,23 +973,38 @@ const KT=[
 function nsclcTxKey({ns,res,ecog,driver,pdl1}){
   if(ns==="I")return"nsclc-I";
   if(ns==="II")return"nsclc-II";
-  if(ns==="IIIA")return res==="yes"?"nsclc-IIIA-res":"nsclc-III-unres";
+  if(ns==="IIIA"||ns==="IIIB")return res==="yes"?"nsclc-IIIA-res":res==="no"?"nsclc-III-unres":null;
   if(ns==="IIIB-C")return"nsclc-III-unres";
   if(ns==="IV"){
     if(ecog==="3-4")return"nsclc-IV-ps-poor";
     if(driver==="yes")return"nsclc-IV-driver";
+    if(driver==="pend")return"nsclc-IV-pend";
     if(pdl1===">=50")return"nsclc-IV-nd-high";
     if(pdl1==="1-49")return"nsclc-IV-nd-mid";
     if(pdl1==="<1")return"nsclc-IV-nd-low";
+    if(pdl1==="unknown")return"nsclc-IV-nd-unk";
   }
   return null;
 }
-function nsclcStageMeaning(stage){
-  const m={IA1:"早期 — 評估手術切除",IA2:"早期 — 評估手術切除",IA3:"早期 — 評估手術切除",IB:"早期 — 手術 ± 輔助治療",IIA:"早期 — 手術 ± 輔助治療",IIB:"早期 — 手術 ＋ 輔助治療",IIIA:"局部晚期 — MDT 評估可切除性",IIIB:"局部晚期不可切除 — cCRT ＋ Durvalumab",IIIC:"局部晚期不可切除 — cCRT ＋ Durvalumab",IVA:"轉移性 — 全身治療（M1b 評估局部消融）",IVB:"轉移性 — 全身治療（多處轉移）"};
+/* 依已知資訊決定精靈要停在哪一步 */
+function nextPh(w){
+  if(!w.ct)return"type";
+  if(w.ct==="sclc")return w.sc?"result":"sclcStage";
+  if(!w.ns)return"nsclcStage";
+  if((w.ns==="IIIA"||w.ns==="IIIB")&&!w.res)return"resectable";
+  if(w.ns==="IV"){
+    if(!w.ecog)return"ecog";
+    if(w.ecog!=="3-4"&&!w.driver)return"driver";
+    if(w.ecog!=="3-4"&&w.driver==="no"&&!w.pdl1)return"pdl1";
+  }
+  return"result";
+}
+function nsclcStageMeaning(stage,N){
+  if(stage==="IIIB")return N==="N3"?"局部晚期（N3）— 不可切除，同步化放療＋鞏固":"局部晚期 — 多數同步化放療；先由 MDT 評估可否手術";
+  const m={"0":"原位癌 — 切除後追蹤，請 MDT 討論",IA1:"早期 — 評估手術切除",IA2:"早期 — 評估手術切除",IA3:"早期 — 評估手術切除",IB:"早期 — 手術，依標記與高風險特徵決定輔助治療",IIA:"早期 — 手術＋圍手術期治療評估",IIB:"早期 — 手術＋圍手術期治療",IIIA:"局部晚期 — 先由 MDT 評估可切除性",IIIC:"局部晚期 — 不可切除，同步化放療＋鞏固",IVA:"轉移性 — 全身治療；M1b 評估局部治療",IVB:"轉移性 — 全身治療；病灶少者評估局部治療"};
   return m[stage]||"";
 }
-function nsclcSG(stage){if(!stage)return null;if(["IA1","IA2","IA3","IB"].includes(stage))return"I";if(["IIA","IIB"].includes(stage))return"II";if(stage==="IIIA")return"IIIA";if(stage==="IIIB"||stage==="IIIC")return"IIIB-C";if(stage==="IVA"||stage==="IVB")return"IV";return null;}
-function txKeyFromStage(stage,type){if(type==="sclc")return null;if(!stage)return null;if(["IA1","IA2","IA3","IB"].includes(stage))return"nsclc-I";if(["IIA","IIB"].includes(stage))return"nsclc-II";if(stage==="IIIA")return"nsclc-IIIA-res";if(stage==="IIIB"||stage==="IIIC")return"nsclc-III-unres";return"nsclc-IV-nd-high";}
+function nsclcSG(stage,N){if(!stage||stage==="0")return null;if(stage.startsWith("IA")||stage==="IB")return"I";if(stage==="IIA"||stage==="IIB")return"II";if(stage==="IIIA")return"IIIA";if(stage==="IIIB")return N==="N3"?"IIIB-C":"IIIB";if(stage==="IIIC")return"IIIB-C";return"IV";}
 
 /* ════════════════════════════════════════
    §7  ATOM COMPONENTS
@@ -779,17 +1063,44 @@ function StepBar({labels,cur}){
   </div>;
 }
 
-function TxRow({d,trial,cat,n}){
-  const catCol=cat==="Cat.1"?"badge-cat1":"badge-cat2";
+function TxRow({d,trial,cat,n,tag}){
+  const catCol=cat==="Cat.1"?"badge-cat1":cat==="Cat.2B"?"badge-cat2b":"badge-cat2";
   return<div className="tx-row">
     <div className="tx-row-top">
-      <span className="tx-row-drug">{d}</span>
+      <span className="tx-row-drug">{d}{tag&&<span className={"tag-"+tag}>{tag==="new"?"2027 更新":"勘誤"}</span>}</span>
       <div className="tx-row-badges">
         {trial&&<span className="badge-src badge-trial">{trial}</span>}
         {cat&&<span className={`badge-src ${catCol}`}>{cat}</span>}
       </div>
     </div>
     {n&&<div className="tx-row-note">→ {n}</div>}
+  </div>;
+}
+
+function FootNote({text}){
+  return<div className="foot-note">
+    {text.includes("†")&&<div>{TW_NOTE}</div>}
+    <div>沒標 Cat.1／2B 的都是 NCCN 預設的 2A。NCCN 建議不等於台灣核准或健保給付，開立前請查 <a href={VI.drugUrl} target="_blank" rel="noopener">肺癌藥物速查</a> 與健保規定。</div>
+  </div>;
+}
+
+function UpdBox(){
+  const [open,setOpen]=useState(false);
+  return<div className="accordion" style={{marginBottom:14}}>
+    <button className="accordion-head" onClick={()=>setOpen(!open)}>
+      <span className="accordion-ico">📌</span>
+      <div style={{flex:1,minWidth:0}}>
+        <div className="accordion-title">2027 更新附註</div>
+        <div className="accordion-sub">NSCLC V2.2027、SCLC V2.2027</div>
+      </div>
+      <span className="accordion-arrow">{open?"▲":"▼"}</span>
+    </button>
+    {open&&<div className="accordion-body">
+      {UPD.map(u=><div key={u.h}>
+        <SecHead ch={u.h} color="amber"/>
+        {u.li.map((x,i)=><div key={i} style={{display:"flex",gap:8,marginBottom:6}}><span style={{flexShrink:0}}>•</span><span style={{fontSize:15,lineHeight:1.55,wordBreak:"break-word"}}>{x}</span></div>)}
+      </div>)}
+    </div>}
   </div>;
 }
 
@@ -810,15 +1121,13 @@ function TxCard({data,nav}){
         <div>
           <div className="card-title">{data.title}</div>
           <div className="card-sub">{data.sub}</div>
+          {data.pg&&<div className="pg-ref">{data.pg}</div>}
         </div>
         <SrcBadge src={data.src||VI.nsclc}/>
       </div>
     </div>
     <div className="card-body">
-      <SecHead ch="優先推薦 Preferred" color="emerald" icon="⭐"/>
-      {data.pref.map((r,i)=><TxRow key={i} d={r.d} trial={r.trial} cat={r.cat} n={r.n}/>)}
-      {data.adj&&data.adj.length>0&&<><SecHead ch="輔助治療 Adjuvant" color="sky" icon="＋"/>{data.adj.map((r,i)=><TxRow key={i} d={r.d} trial={r.trial} cat={r.cat} n={r.n}/>)}</>}
-      {data.other&&data.other.length>0&&<><SecHead ch="其他推薦" color="blue" icon="✔"/>{data.other.map((r,i)=><TxRow key={i} d={r.d} trial={r.trial} cat={r.cat} n={r.n}/>)}</>}
+      {data.secs.map(([h,c,ic,rows])=><React.Fragment key={h}><SecHead ch={h} color={c} icon={ic}/>{rows.map((r,i)=><TxRow key={i} {...r}/>)}</React.Fragment>)}
       {data.notes&&data.notes.length>0&&<>
         <SecHead ch="臨床備註" color="amber" icon="📋"/>
         {data.notes.map((nt,i)=><div key={i} style={{display:"flex",gap:8,marginBottom:6,alignItems:"flex-start"}}>
@@ -830,36 +1139,39 @@ function TxCard({data,nav}){
         <div className="div"/>
         <div style={{fontSize:13,color:"#94a3b8",marginBottom:6,fontWeight:600}}>🔗 相關生物標記</div>
         <div style={{display:"flex",flexWrap:"wrap",gap:4}}>
-          {bm.map(id=>{const b=BM.find(x=>x.id===id);if(!b)return null;return<XBtn key={id} label={"🧬 "+id} color={b.c} onClick={()=>nav.toBm(id)}/>;})}</div>
+          {bm.map(id=>{const b=BM.find(x=>x.id===id);if(!b)return null;return<XBtn key={id} label={"🧬 "+(id==="PDL1"?"PD-L1":id)} color={b.c} onClick={()=>nav.toBm(id)}/>;})}</div>
       </>}
+      <FootNote text={JSON.stringify(data)}/>
     </div>
   </div>;
 }
 
 function StageCard({T,N,M,type,nav}){
-  const stage=calcNS(T,N,M),sclc=type==="sclc"?calcSCLC(T,N,M):null;
+  const isS=type==="sclc",stage=isS?calcNS8(T,N,M):calcNS(T,N,M),st9=calcNS(T,N,M),sclc=isS?calcSCLC(T,N,M):null;
   const col=stageCols[stage]||"gray",colors=COL[col]||COL.gray;
   const Nobj=N_DATA.find(o=>o.v===N),Mobj=M_DATA.find(o=>o.v===M);
-  const sg=nsclcSG(stage),tKey=sclc?sclc.txKey:txKeyFromStage(stage,type);
+  const sg=nsclcSG(stage,N),tKey=isS?sclc?.txKey:sg;
   return<div className="stage-result" style={{borderColor:colors.border}}>
     <div className="stage-result-head" style={{background:colors.bg}}>
       <div className="stage-tnm-row">
         <span className="stage-tnm-code" style={{color:colors.text}}>{T}·{N}·{M}</span>
         <span className="stage-badge-large" style={{background:colors.pill,color:colors.pillT}}>
-          {type==="nsclc"?"Stage ":""}{stage||"—"}
+          {stage?"Stage "+stage:"—"}
         </span>
       </div>
-      <div style={{fontSize:13,color:colors.text,opacity:.7,marginTop:2,fontFamily:"var(--mono)"}}>{VI.tnm}</div>
+      <div style={{fontSize:13,color:colors.text,opacity:.7,marginTop:2,fontFamily:"var(--mono)"}}>{isS?VI.tnm8:VI.tnm}{isS&&st9!==stage&&st9?`；第 9 版為 Stage ${st9}`:""}</div>
     </div>
     <div className="stage-result-body">
-      {type==="nsclc"&&stage&&<div style={{fontSize:15.5,fontWeight:600,color:"#1e3a8a",marginBottom:8}}>🔬 {nsclcStageMeaning(stage)}</div>}
+      {!stage&&<div className="warn-box" style={{marginBottom:8}}>⚠️ 原位癌（Tis）不會合併淋巴結或遠處轉移，請重新確認 T 分期。</div>}
+      {type==="nsclc"&&stage&&<div style={{fontSize:15.5,fontWeight:600,color:"#1e3a8a",marginBottom:8}}>🔬 {nsclcStageMeaning(stage,N)}</div>}
       {sclc&&<div style={{marginBottom:8}}><Pill ch={sclc.label} color={sclc.c}/><div style={{fontSize:15,color:"var(--text2)",marginTop:4}}>{sclc.desc}</div></div>}
-      {N==="N2b"&&<div className="warn-box" style={{marginBottom:8}}>⚠️ <strong>N2b（多站 N2）：</strong>通常為不可切除，需 MDT 確認可切除性</div>}
+      {sclc?.es&&<div className="warn-box" style={{marginBottom:8}}>⚠️ T3–4 若是因為多發肺結節，或腫瘤／淋巴結體積太大，放不進可耐受的根治放療範圍，要歸<strong>廣泛期</strong>。</div>}
+      {!isS&&(N==="N2b"||(T==="T4"&&N==="N2a"))&&M==="M0"&&stage&&<div className="warn-box" style={{marginBottom:8}}>⚠️ <strong>{T==="T4"?"T4N2":"N2b（多站 N2）"}：</strong>多數走同步化放療；{T==="T4"?"T4N2 在 NCCN 流程圖列同步化放療，":""}是否手術由 MDT 在治療前決定</div>}
       {Nobj&&<div style={{fontSize:14,color:"var(--text2)",marginBottom:3,wordBreak:"break-word"}}><span style={{fontFamily:"var(--mono)",fontWeight:600}}>N：</span>{Nobj.v} — {Nobj.criteria}</div>}
       {Mobj&&Mobj.v!=="M0"&&<div style={{fontSize:14,color:"var(--text2)",marginBottom:3,wordBreak:"break-word"}}><span style={{fontFamily:"var(--mono)",fontWeight:600}}>M：</span>{Mobj.v} — {Mobj.criteria}</div>}
       {nav&&tKey&&<div style={{marginTop:10,paddingTop:10,borderTop:"1px dashed var(--border2)"}}>
-        <XBtn label={"前往治療："+(type==="sclc"?(sclc?.label||"SCLC"):"NSCLC Stage "+(sg||stage))} color={type==="nsclc"?"sky":"amber"}
-          onClick={()=>nav.toTx({ct:type,ns:sg,sc:sclc?.type})}/>
+        <XBtn label={"前往治療："+(type==="sclc"?(sclc?.label||"SCLC"):"NSCLC Stage "+stage)} color={type==="nsclc"?"sky":"amber"}
+          onClick={()=>nav.toTx(isS?{ct:"sclc",sc:sclc.type}:{ct:"nsclc",ns:sg})}/>
       </div>}
     </div>
   </div>;
@@ -872,9 +1184,8 @@ function TNMTable(){
   const [activeTab,setActiveTab]=useState("T");
   const tabs=["T","N","M","Stage"];
   const stageGroups=[
-    {g:"Tis",t:"Tis (AIS/SCIS)",n:"N0",m:"M0",note:"原位癌，不含於一般 Stage 分組；完整切除後存活率接近 100%",special:true},
-    {g:"T1mi",t:"T1mi (MIA)",n:"N0",m:"M0",note:"微侵犯腺癌，不含於一般 Stage 分組；完整切除後 5yr-CSS 接近 100%",special:true},
-    {g:"IA1",t:"T1a",n:"N0",m:"M0"},{g:"IA2",t:"T1b",n:"N0",m:"M0"},{g:"IA3",t:"T1c",n:"N0",m:"M0"},
+    {g:"0",t:"Tis",n:"N0",m:"M0",note:"AIS 或 SCIS"},
+    {g:"IA1",t:"T1mi/T1a",n:"N0",m:"M0"},{g:"IA2",t:"T1b",n:"N0",m:"M0"},{g:"IA3",t:"T1c",n:"N0",m:"M0"},
     {g:"IB", t:"T2a",n:"N0",m:"M0"},{g:"IIA",t:"T2b/T1",n:"N0/N1",m:"M0",note:"T2bN0 或 T1N1"},
     {g:"IIB",t:"T3/T2/T1",n:"N0/N1/N2a",m:"M0",note:"T3N0、T2N1 或 T1N2a"},
     {g:"IIIA",t:"T1-4",n:"N0-N2",m:"M0",note:"T4N0、T3-4N1、T2-3N2a 或 T1N2b"},
@@ -896,14 +1207,14 @@ function TNMTable(){
           <td style={{fontFamily:"var(--mono)",fontSize:14,whiteSpace:"nowrap"}}>{r.size}</td>
           <td><div style={{fontWeight:500,marginBottom:2}}>{r.criteria}</div>
             <div style={{fontSize:13.5,color:"var(--text2)",whiteSpace:"pre-line"}}>{r.detail}</div>
-            {r.note&&<div style={{fontSize:13,color:"#ca8a04",marginTop:3}}>💡 {r.note}</div>}
+            {r.note&&<div style={{fontSize:13,color:"#ca8a04",marginTop:3}}>{r.note}</div>}
           </td>
         </tr>)}</tbody>
       </table>
     </div>}
     {activeTab==="N"&&<div className="tnm-table-wrap">
       <table className="tnm-table">
-        <thead><tr><th>分類</th><th>IASLC 9th 亞分類</th><th>定義</th></tr></thead>
+        <thead><tr><th>分類</th><th>分組</th><th>定義</th></tr></thead>
         <tbody>{N_DATA.map(r=><tr key={r.v}>
           <td className="tnm-code-cell">{r.v}</td>
           <td style={{whiteSpace:"nowrap"}}><Pill ch={r.g} color={r.g==="N0"?"emerald":r.g==="N1"?"sky":r.g==="N2"?"amber":"red"} sm/></td>
@@ -990,7 +1301,7 @@ function StagingMod({nav,m}){
         <TypeBtn icon="🫁" title="NSCLC" sub="非小細胞肺癌" color="sky" active={false} onClick={()=>go({ph:"tt",ct:"nsclc"})}/>
         <TypeBtn icon="🔵" title="SCLC" sub="小細胞肺癌" color="amber" active={false} onClick={()=>go({ph:"tt",ct:"sclc"})}/>
       </TypeRow>
-      <div className="info-box">分期依據 <strong>{VI.tnm}</strong>。支援 cTNM / pTNM / yTNM；N2 亞分類（N2a1 / N2a2 / N2b）；M1c1 / M1c2 細分。</div>
+      <div className="info-box">分期依據 <strong>{VI.tnm}</strong>。N2 分 N2a／N2b，M1c 分 M1c1／M1c2。SCLC 依 NCCN SCLC 所附的第 8 版換算。</div>
     </>}
 
     {P==="tt"&&<>
@@ -1014,7 +1325,7 @@ function StagingMod({nav,m}){
       <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:10,flexWrap:"wrap"}}>
         <Pill ch={s.T} color={s.ct==="nsclc"?"sky":"amber"}/><span style={{fontSize:16,fontWeight:600}}>N — 區域淋巴結</span>
       </div>
-      <div className="info-box" style={{marginBottom:10}}>ℹ️ <strong>IASLC 9th N2 亞分類：</strong>N2a1（skip，預後較佳）/ N2a2（含N1）/ N2b（多站，通常不可切除）</div>
+      <div className="info-box" style={{marginBottom:10}}>ℹ️ <strong>第 9 版 N2：</strong>N2a 單站、N2b 多站。</div>
       {N_DATA.map(o=><SelBtn key={o.v} code={o.v} title={o.v} desc={o.criteria} active={s.N===o.v} onClick={()=>go({ph:"M",N:o.v})} ac={s.ct==="nsclc"?"sky":"amber"}/>)}
     </>}
 
@@ -1044,17 +1355,15 @@ const IW={ph:"type",ct:null,ns:null,sc:null,res:null,ecog:null,driver:null,pdl1:
 function TreatMod({preset,nav,onClear,m}){
   const [w,setW]=useState(IW),[wh,setWh]=useState([]);
   useEffect(()=>{
-    if(!preset)return;const{ct,ns,sc}=preset;if(!ct)return;
-    let nw={...IW,ct};
-    if(sc){nw={...nw,sc,ph:"result"};}
-    else if(ns){if(["I","II","IIIB-C"].includes(ns)){nw={...nw,ns,ph:"result"};}else{nw={...nw,ns,ph:ns==="IIIA"?"resectable":"ecog"};}}
+    if(!preset||!preset.ct)return;
+    const nw={...IW,...preset};nw.ph=nextPh(nw);
     setW(nw);setWh([IW]);if(onClear)onClear();
   },[preset]);
-  const go=u=>{setWh(h=>[...h,w]);setW(x=>({...x,...u}));};
+  const go=u=>{const nw={...w,...u};if(!u.ph)nw.ph=nextPh(nw);setWh(h=>[...h,w]);setW(nw);window.scrollTo(0,0);};
   const back=()=>{if(!wh.length)return;setW(wh[wh.length-1]);setWh(h=>h.slice(0,-1));};
   const reset=()=>{setW(IW);setWh([]);};
   const tKey=(()=>{if(w.ph!=="result")return null;if(w.ct==="sclc")return"sclc-"+w.sc;return nsclcTxKey({ns:w.ns,res:w.res,ecog:w.ecog,driver:w.driver,pdl1:w.pdl1});})();
-  const wl=(()=>{if(!w.ct)return["癌種"];if(w.ct==="sclc")return["癌種","分期","結果"];const st=["癌種","分期"];if(w.ns==="IIIA"){st.push("切除性");st.push("結果");}else if(w.ns==="IV"){st.push("ECOG");if(w.ecog&&w.ecog!=="3-4"){st.push("Driver");if(w.driver==="no")st.push("PD-L1");}st.push("結果");}else st.push("結果");return st;})();
+  const wl=(()=>{if(!w.ct)return["癌種"];if(w.ct==="sclc")return["癌種","分期","結果"];const st=["癌種","分期"];if(w.ns==="IIIA"||w.ns==="IIIB"){st.push("切除性");st.push("結果");}else if(w.ns==="IV"){st.push("ECOG");if(w.ecog&&w.ecog!=="3-4"){st.push("Driver");if(w.driver==="no")st.push("PD-L1");}st.push("結果");}else st.push("結果");return st;})();
   return<div className="page-pad">
     <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:14}}>
       <div style={{flex:1}}><div className="page-title">💊 治療決策</div><div className="page-sub">{w.ct==="sclc"?VI.sclc:VI.nsclc}</div></div>
@@ -1063,6 +1372,7 @@ function TreatMod({preset,nav,onClear,m}){
     {w.ph!=="type"&&<StepBar labels={wl} cur={Math.max(0,wl.length-(tKey?1:2))}/>}
     {wh.length>0&&<button className="btn-outline" style={{marginBottom:10}} onClick={back}>← 返回上一步</button>}
 
+    {w.ph==="type"&&<UpdBox/>}
     {w.ph==="type"&&<TypeRow m={m}>
       <TypeBtn icon="🫁" title="NSCLC" sub="非小細胞肺癌" color="sky" active={false} onClick={()=>go({ph:"nsclcStage",ct:"nsclc"})}/>
       <TypeBtn icon="🔵" title="SCLC" sub="小細胞肺癌" color="amber" active={false} onClick={()=>go({ph:"sclcStage",ct:"sclc"})}/>
@@ -1070,44 +1380,45 @@ function TreatMod({preset,nav,onClear,m}){
 
     {w.ph==="nsclcStage"&&<>
       <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:10,flexWrap:"wrap"}}><Pill ch="NSCLC" color="sky"/><span style={{fontSize:16,fontWeight:600}}>選擇分期</span></div>
-      {[{v:"I",t:"Stage I",d:"T1-2 N0 M0 — 早期"},{v:"II",t:"Stage II",d:"T2bN0 / T3N0 / T1-2N1 / T1N2a — 早期"},{v:"IIIA",t:"Stage IIIA",d:"T3-4N1 / T4N0 / T1N2b / T2-3N2a — 局部晚期"},{v:"IIIB-C",t:"Stage IIIB/C",d:"T2-3N2b / T4N2 / 任何 T 的 N3 — 局部晚期（通常不可切除）"},{v:"IV",t:"Stage IV",d:"M1 — 轉移性"}].map(s=><SelBtn key={s.v} title={s.t} desc={s.d} active={w.ns===s.v} ac="sky" onClick={()=>{if(["I","II","IIIB-C"].includes(s.v))go({ph:"result",ns:s.v});else go({ph:s.v==="IIIA"?"resectable":"ecog",ns:s.v});}}/>)}
+      {[{v:"I",t:"Stage I",d:"T1–T2a N0 M0 — 早期"},{v:"II",t:"Stage II",d:"T2bN0 / T3N0 / T1-2N1 / T1N2a — 早期"},{v:"IIIA",t:"Stage IIIA",d:"T3-4N1 / T4N0 / T1N2b / T2-3N2a — 局部晚期"},{v:"IIIB",t:"Stage IIIB（N2）",d:"T2-3N2b / T4N2 — 局部晚期，MDT 評估切除性"},{v:"IIIB-C",t:"Stage IIIB/C（N3）",d:"任何 T 的 N3 — 不可切除"},{v:"IV",t:"Stage IV",d:"M1 — 轉移性"}].map(s=><SelBtn key={s.v} title={s.t} desc={s.d} active={w.ns===s.v} ac="sky" onClick={()=>go({ns:s.v})}/>)}
     </>}
     {w.ph==="sclcStage"&&<>
       <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:10,flexWrap:"wrap"}}><Pill ch="SCLC" color="amber"/><span style={{fontSize:16,fontWeight:600}}>選擇分期</span></div>
-      {[{v:"ls1",t:"局限期 Stage I–IIA",d:"T1-2 N0 M0 — 評估手術"},{v:"ls2",t:"局限期 Stage IIB–IIIC",d:"N+ 或 T3-4 — 同步 cCRT"},{v:"es",t:"廣泛期 (ES-SCLC)",d:"任何 M1 — 全身治療"}].map(s=><SelBtn key={s.v} title={s.t} desc={s.d} active={w.sc===s.v} onClick={()=>go({ph:"result",sc:s.v})} ac="amber"/>)}
+      {[{v:"ls1",t:"局限期 Stage I–IIA",d:"T1-2 N0 M0 — 評估手術"},{v:"ls2",t:"局限期 Stage IIB–IIIC",d:"N＋ 或 T3–4 — 同步化放療"},{v:"es",t:"廣泛期 (ES-SCLC)",d:"任何 M1，或病灶放不進根治放療範圍 — 全身治療"}].map(s=><SelBtn key={s.v} title={s.t} desc={s.d} active={w.sc===s.v} onClick={()=>go({ph:"result",sc:s.v})} ac="amber"/>)}
     </>}
     {w.ph==="resectable"&&<>
-      <div style={{marginBottom:12}}><Pill ch="NSCLC Stage IIIA" color="sky"/><div style={{fontSize:16,fontWeight:600,marginTop:10}}>可切除性評估（MDT 討論）</div></div>
-      <SelBtn title="✅ 可切除 Resectable" desc="MDT 評估可達 R0 切除（含降期後手術）" active={w.res==="yes"} onClick={()=>go({ph:"result",res:"yes"})} ac="emerald"/>
-      <SelBtn title="❌ 不可切除 Unresectable" desc="侵犯大血管/心臟/氣管；N3；或 MDT 評估無法 R0" active={w.res==="no"} onClick={()=>go({ph:"result",res:"no"})} ac="red"/>
+      <div style={{marginBottom:12}}><Pill ch={"NSCLC Stage "+w.ns} color="sky"/><div style={{fontSize:16,fontWeight:600,marginTop:10}}>可切除性評估（MDT 討論）</div></div>
+      <SelBtn title="✅ 可切除 Resectable" desc="治療前 MDT 判定很可能達到 R0；N2 以單站、不巨大、只需肺葉切除者較合適" active={w.res==="yes"} onClick={()=>go({res:"yes"})} ac="emerald"/>
+      <SelBtn title="❌ 不可切除 Unresectable" desc="MDT 判定無法 R0，或病人不適合手術" active={w.res==="no"} onClick={()=>go({res:"no"})} ac="red"/>
     </>}
     {w.ph==="ecog"&&<>
       <div style={{marginBottom:12}}><Pill ch="NSCLC Stage IV" color="sky"/><div style={{fontSize:16,fontWeight:600,marginTop:10}}>體能狀態 ECOG PS</div></div>
-      <SelBtn title="ECOG 0–1" desc="良好 — 可耐受標準化療/ICI 全劑量" active={w.ecog==="0-1"} onClick={()=>go({ph:"driver",ecog:"0-1"})} ac="emerald"/>
-      <SelBtn title="ECOG 2" desc="中等 — 建議 Carboplatin-based；單藥考量" active={w.ecog==="2"} onClick={()=>go({ph:"driver",ecog:"2"})} ac="amber"/>
-      <SelBtn title="ECOG 3–4" desc="差 — BSC 為主；若有 Driver TKI 仍可考慮" active={w.ecog==="3-4"} onClick={()=>go({ph:"result",ecog:"3-4"})} ac="red"/>
+      <SelBtn title="ECOG 0–1" desc="良好 — 標準治療" active={w.ecog==="0-1"} onClick={()=>go({ph:"driver",ecog:"0-1"})} ac="emerald"/>
+      <SelBtn title="ECOG 2" desc="中等 — 同一路徑，多用 carboplatin 並調整劑量" active={w.ecog==="2"} onClick={()=>go({ph:"driver",ecog:"2"})} ac="amber"/>
+      <SelBtn title="ECOG 3–4" desc="差 — 有 driver 仍可用 TKI；沒有者以支持治療為主" active={w.ecog==="3-4"} onClick={()=>go({ph:"result",ecog:"3-4"})} ac="red"/>
     </>}
     {w.ph==="driver"&&<>
       <div style={{marginBottom:12}}>
         <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center",marginBottom:8}}><Pill ch="NSCLC IV" color="sky"/><Pill ch={"ECOG "+w.ecog} color={w.ecog==="2"?"amber":"emerald"} sm/></div>
         <div style={{fontSize:16,fontWeight:600}}>Targetable Driver Mutation？</div>
-        <div style={{fontSize:14,color:"var(--text2)",marginTop:3}}>EGFR / ALK / ROS1 / BRAF / KRAS G12C / MET ex14 / RET / NTRK / HER2</div>
+        <div style={{fontSize:14,color:"var(--text2)",marginTop:3}}>EGFR / ALK / ROS1 / RET / BRAF V600E / MET ex14 / NTRK / HER2 / KRAS G12C / NRG1</div>
       </div>
       <SelBtn title="✅ 有 Driver Mutation" desc="任一 targetable 突變確認陽性" active={w.driver==="yes"} onClick={()=>go({ph:"result",driver:"yes"})} ac="emerald"/>
-      <SelBtn title="❌ 無 Driver Mutation（或尚未檢測）" desc="依 PD-L1 TPS 決策" active={w.driver==="no"} onClick={()=>go({ph:"pdl1",driver:"no"})} ac="sky"/>
+      <SelBtn title="❌ 檢測完整，沒有 Driver" desc="依 PD-L1 決定" active={w.driver==="no"} onClick={()=>go({ph:"pdl1",driver:"no"})} ac="sky"/>
+      <SelBtn title="⏱ 還沒驗，或報告還沒出來" desc="送檢項目，以及等不了報告時怎麼辦" active={w.driver==="pend"} onClick={()=>go({ph:"result",driver:"pend"})} ac="gray"/>
     </>}
     {w.ph==="pdl1"&&<>
       <div style={{marginBottom:12}}>
         <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center",marginBottom:8}}><Pill ch="NSCLC IV" color="sky"/><Pill ch="無 Driver" color="gray" sm/></div>
-        <div style={{fontSize:16,fontWeight:600}}>PD-L1 TPS（22C3 抗體）</div>
+        <div style={{fontSize:16,fontWeight:600}}>PD-L1 表現</div>
       </div>
-      <SelBtn code="≥50%" title="TPS ≥50% — 高表現" desc="ICI 單藥（Pembrolizumab）為 Cat.1 選項" active={w.pdl1===">=50"} onClick={()=>go({ph:"result",pdl1:">=50"})} ac="emerald"/>
-      <SelBtn code="1–49%" title="TPS 1–49% — 中等" desc="ICI 單藥不建議；需與化療併用" active={w.pdl1==="1-49"} onClick={()=>go({ph:"result",pdl1:"1-49"})} ac="amber"/>
-      <SelBtn code="<1%" title="TPS <1% — 陰性" desc="ICI 單藥無效（Cat.3）；化療+ICI 仍有效" active={w.pdl1==="<1"} onClick={()=>go({ph:"result",pdl1:"<1"})} ac="orange"/>
-      <SelBtn title="未知 / 尚未檢測" desc="建議儘速送檢；暫以化療+ICI 方向" active={w.pdl1==="unknown"} onClick={()=>go({ph:"result",pdl1:"unknown"})} ac="gray"/>
+      <SelBtn code="≥50%" title="TPS ≥50% — 高表現" desc="免疫單藥，或化療＋免疫，都是首選" active={w.pdl1===">=50"} onClick={()=>go({ph:"result",pdl1:">=50"})} ac="emerald"/>
+      <SelBtn code="1–49%" title="TPS 1–49% — 中等" desc="化療＋免疫為首選" active={w.pdl1==="1-49"} onClick={()=>go({ph:"result",pdl1:"1-49"})} ac="amber"/>
+      <SelBtn code="<1%" title="TPS <1% — 陰性" desc="化療＋免疫為首選；不用 PD-1／PD-L1 單藥" active={w.pdl1==="<1"} onClick={()=>go({ph:"result",pdl1:"<1"})} ac="orange"/>
+      <SelBtn title="未知 / 尚未檢測" desc="補驗；等不了時選不看 PD-L1 的組合" active={w.pdl1==="unknown"} onClick={()=>go({ph:"result",pdl1:"unknown"})} ac="gray"/>
     </>}
     {w.ph==="result"&&<>
-      {tKey?<TxCard data={TX[tKey]||null} nav={nav}/>:<div className="warn-box">⚠️ 請先完成 PD-L1 檢測後重新確認治療方案。</div>}
+      {tKey?<TxCard data={TX[tKey]||null} nav={nav}/>:<div className="warn-box">⚠️ 資料不完整，請重新選擇。</div>}
       <button className="btn-outline" style={{marginTop:10}} onClick={reset}>↺ 重新選擇</button>
     </>}
   </div>;
@@ -1124,8 +1435,8 @@ function BMMod({presetId,nav,onClear}){
       <div><div className="page-title">🧬 生物標記</div><div className="page-sub">NSCLC · {VI.nsclc}</div></div>
     </div>
     {!sel&&<div className="bm-grid">
-      {BM.map(x=>{const col=COL[x.c]||COL.gray;return<button key={x.id} className="bm-card" onClick={()=>setSel(x.id)} style={{borderColor:col.border,background:col.bg}}>
-        <div className="bm-card-title" style={{color:col.text}}>{x.l}</div>
+      {BM.map(x=>{const col=COL[x.c]||COL.gray;return<button key={x.id} className="bm-card" onClick={()=>{setSel(x.id);window.scrollTo(0,0);}} style={{borderColor:col.border,background:col.bg}}>
+        <div className="bm-card-title" style={{color:col.text}}>{x.l}{x.tag&&<span className={"tag-"+x.tag}>2027 新增</span>}</div>
         <div className="bm-card-sub" style={{color:col.text}}>{x.sub}</div>
         <div className="bm-freq" style={{background:col.pill,color:col.pillT}}>{x.freq}</div>
       </button>;})}
@@ -1134,31 +1445,33 @@ function BMMod({presetId,nav,onClear}){
       <div className="card" style={{marginBottom:10}}>
         <div className="card-head" style={{background:COL[b.c]?.bg,borderBottom:`1px solid ${COL[b.c]?.border}`}}>
           <div style={{display:"flex",gap:8,alignItems:"flex-start",justifyContent:"space-between",flexWrap:"wrap"}}>
-            <div><div style={{fontSize:20,fontWeight:800,color:COL[b.c]?.text}}>{b.l}</div><div style={{fontSize:14,color:COL[b.c]?.text,opacity:.75,marginTop:2}}>{b.sub}</div></div>
-            <div style={{textAlign:"right",flexShrink:0}}><Pill ch={b.freq} color={b.c}/><div style={{fontSize:13,color:COL[b.c]?.text,opacity:.7,marginTop:4,fontFamily:"var(--mono)"}}>🧪 {b.test}</div></div>
+            <div><div style={{fontSize:20,fontWeight:800,color:COL[b.c]?.text}}>{b.l}</div><div style={{fontSize:14,color:COL[b.c]?.text,opacity:.75,marginTop:2}}>{b.sub}</div><div className="pg-ref">{b.pg}</div></div>
+            <div style={{minWidth:0}}><Pill ch={b.freq} color={b.c}/><div style={{fontSize:13,color:COL[b.c]?.text,opacity:.7,marginTop:4,fontFamily:"var(--mono)"}}>🧪 {b.test}</div></div>
           </div>
           {b.mut.length>0&&<div style={{marginTop:8,display:"flex",gap:4,flexWrap:"wrap"}}>
             {b.mut.map((m2,i)=><span key={i} style={{fontSize:13,background:"rgba(255,255,255,.6)",color:COL[b.c]?.text,padding:"2px 8px",borderRadius:20,border:`1px solid ${COL[b.c]?.border}`}}>{m2}</span>)}
           </div>}
         </div>
         <div className="card-body">
-          <SecHead ch="一線優先治療" color="emerald" icon="⭐"/>
-          {b.first.map((r,i)=><TxRow key={i} d={r.d} trial={r.trial} cat={r.cat} n={r.n}/>)}
-          {b.other.length>0&&<><SecHead ch="其他推薦 / 後線" color="blue" icon="✔"/>{b.other.map((r,i)=><TxRow key={i} d={r.d} trial={r.trial} cat={r.cat} n={r.n}/>)}</>}
+          <SecHead ch={b.firstT||"一線首選"} color="emerald" icon="⭐"/>
+          {b.first.map((r,i)=><TxRow key={i} {...r}/>)}
+          {b.alt.length>0&&<><SecHead ch="其他推薦／特定情況" color="blue" icon="✔"/>{b.alt.map((r,i)=><TxRow key={i} {...r}/>)}</>}
+          {b.later.length>0&&<><SecHead ch="進展後／後線" color="orange" icon="🔁"/>{b.later.map((r,i)=><TxRow key={i} {...r}/>)}</>}
+          <FootNote text={JSON.stringify(b)}/>
         </div>
       </div>
       <div className="card" style={{marginBottom:10}}>
         <div className="card-body">
-          <SecHead ch="CNS 穿透 / 腦轉移" color="sky" icon="🧠"/>
+          <SecHead ch="腦轉移" color="sky" icon="🧠"/>
           <div style={{fontSize:15,color:"var(--text)",lineHeight:1.6}}>{b.cns}</div>
-          <SecHead ch="抗藥性備註" color="orange" icon="🔄"/>
+          <SecHead ch="注意事項" color="orange" icon="📋"/>
           {b.res.map((r,i)=><div key={i} style={{display:"flex",gap:8,marginBottom:6,alignItems:"flex-start"}}>
             <span style={{color:"var(--orange)",fontSize:15,marginTop:1,flexShrink:0}}>•</span>
             <span style={{fontSize:15,color:"var(--text)",lineHeight:1.55,wordBreak:"break-word"}}>{r}</span>
           </div>)}
         </div>
       </div>
-      {nav&&b.txLink&&<XBtn label={"前往治療："+(TX[b.txLink]?.title||b.txLink)} color="sky" onClick={()=>nav.toTx({ct:"nsclc",ns:b.txLink.includes("IV")?"IV":"I"})}/>}
+      {nav&&<XBtn label={"前往治療：Stage IV "+(b.go.driver==="yes"?"有 Driver":"依 PD-L1 選擇")} color="sky" onClick={()=>nav.toTx(b.go)}/>}
     </div>}
   </div>;
 }
@@ -1168,7 +1481,7 @@ function SpecialMod({nav}){
   const [exp,setExp]=useState(null);
   return<div className="page-pad">
     <div className="page-title" style={{marginBottom:4}}>⚡ 特殊臨床情境</div>
-    <div className="page-sub" style={{marginBottom:14}}>NCCN 2026 · 情境化決策</div>
+    <div className="page-sub" style={{marginBottom:14}}>NCCN V2.2027 · 情境化決策</div>
     {SC.map(sc=>{const open=exp===sc.id;return<div key={sc.id} className="accordion">
       <button className="accordion-head" onClick={()=>setExp(open?null:sc.id)}>
         <span className="accordion-ico">{sc.i}</span>
@@ -1188,10 +1501,8 @@ function SpecialMod({nav}){
         <div style={{marginTop:10,padding:"8px 12px",background:"var(--bg3)",borderRadius:8,fontSize:14,color:"var(--text2)"}}>
           📚 {sc.ref}
         </div>
-        {nav&&sc.txKey&&<div style={{marginTop:8}}>
-          <XBtn label={"前往治療："+(TX[sc.txKey]?.title||sc.txKey)} color="sky"
-            onClick={()=>{const isSC=sc.txKey.startsWith("sclc-");nav.toTx({ct:isSC?"sclc":"nsclc",sc:isSC?sc.txKey.replace("sclc-",""):null,ns:!isSC?(sc.txKey.includes("III")?"IIIA":sc.txKey.includes("IV")?"IV":null):null});}}/>
-        </div>}
+        {nav&&sc.go&&<div style={{marginTop:8}}><XBtn label={"前往治療："+sc.goL} color="sky" onClick={()=>nav.toTx(sc.go)}/></div>}
+        {JSON.stringify(sc.body).includes("†")&&<div className="foot-note">{TW_NOTE}</div>}
       </div>}
     </div>;})}
   </div>;
@@ -1202,6 +1513,8 @@ function RefMod(){
   return<div className="page-pad">
     <div className="page-title" style={{marginBottom:4}}>📚 文獻來源</div>
     <div className="page-sub" style={{marginBottom:14}}>指引版本 · 原文連結 · 關鍵試驗</div>
+
+    <UpdBox/>
 
     {/* NCCN 原文連結 */}
     <div style={{marginBottom:12}}>
@@ -1222,7 +1535,7 @@ function RefMod(){
     <div className="card" style={{marginBottom:12}}>
       <div className="card-head"><div className="card-title">版本資訊</div></div>
       <div className="card-body">
-        {[{l:"NCCN SCLC",v:VI.sclc+" ("+VI.sclcDate+")",c:"amber"},{l:"NCCN NSCLC",v:VI.nsclc+" ("+VI.nsclcDate+")",c:"sky"},{l:"TNM 分期",v:VI.tnm,c:"indigo"},{l:"App 版本",v:VI.app+" · "+VI.appDate,c:"gray"}].map((r,i)=><div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"9px 0",borderBottom:i<3?"1px solid var(--border)":"none",gap:8,flexWrap:"wrap"}}>
+        {[{l:"NCCN SCLC",v:VI.sclc+" ("+VI.sclcDate+")",c:"amber"},{l:"NCCN NSCLC",v:VI.nsclc+" ("+VI.nsclcDate+")",c:"sky"},{l:"TNM 分期",v:"NSCLC 第 9 版；SCLC 第 8 版",c:"indigo"},{l:"App 版本",v:VI.app+" · "+VI.appDate,c:"gray"}].map((r,i)=><div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"9px 0",borderBottom:i<3?"1px solid var(--border)":"none",gap:8,flexWrap:"wrap"}}>
           <span style={{fontSize:15.5,fontWeight:600}}>{r.l}</span><Pill ch={r.v} color={r.c} sm/>
         </div>)}
       </div>
@@ -1232,7 +1545,7 @@ function RefMod(){
     <div className="card" style={{marginBottom:12}}>
       <div className="card-head"><div className="card-title">🔬 關鍵臨床試驗</div></div>
       <div className="card-body">
-        {KT.map((t,i)=><div key={i} style={{paddingBottom:10,marginBottom:10,borderBottom:i<KT.length-1?"1px solid var(--border)":"none"}}>
+        {KT.map((t,i)=>t.h?<SecHead key={i} ch={t.h} color="blue"/>:<div key={i} style={{paddingBottom:10,marginBottom:10,borderBottom:"1px solid var(--border)"}}>
           <div style={{fontSize:15.5,fontWeight:700}}>{t.n}</div>
           <div style={{fontSize:14.5,color:"var(--text)",marginTop:2}}>{t.d}</div>
           <div style={{fontSize:13.5,color:"var(--text2)",marginTop:1,fontFamily:"var(--mono)"}}>{t.r}</div>
@@ -1243,7 +1556,7 @@ function RefMod(){
     {/* Disclaimer */}
     <div className="warn-box">
       <strong>⚠️ 免責聲明</strong><br/>
-      本工具依據 NCCN Guidelines 整理，<strong>僅供醫療專業人員快速參考</strong>，不取代個別臨床判斷。
+      本工具依據 NCCN Guidelines 以自己的話整理，不是 NCCN 原文，也未經 NCCN 審閱，<strong>僅供醫療專業人員快速參考</strong>，不取代個別臨床判斷。
       所有治療決策需結合個別患者臨床狀況、偏好，並以<strong>最新版指引及 MDT 討論</strong>為準。
       肺癌治療更新迅速，請定期確認指引版本。
     </div>
@@ -1260,8 +1573,8 @@ function App(){
   const ww=useW(),m=ww<=430;
 
   const nav={
-    toTx:p=>{setPreset(x=>({...x,treatment:p}));setTab("treatment");},
-    toBm:id=>{setPreset(x=>({...x,bmId:id}));setTab("biomarker");},
+    toTx:p=>{setPreset(x=>({...x,treatment:p}));setTab("treatment");window.scrollTo(0,0);},
+    toBm:id=>{setPreset(x=>({...x,bmId:id}));setTab("biomarker");window.scrollTo(0,0);},
     toStaging:()=>setTab("staging"),
   };
 
@@ -1270,7 +1583,7 @@ function App(){
     <div className="app-header">
       <div className="header-row1">
         <div className="header-title">🫁 肺癌診治指引</div>
-        <span className="header-badge">NCCN 2026</span>
+        <span className="header-badge">NCCN V2.2027</span>
       </div>
       <div className="header-row2">Lung Cancer Decision Support · {VI.app} · {VI.appDate}</div>
     </div>
